@@ -1,0 +1,179 @@
+@import './tokens.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-paper text-ink font-sans antialiased;
+    font-synthesis-weight: none;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: rgba(232, 198, 60, 0.55);
+    color: var(--ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+    border-radius: 1px;
+  }
+
+  input::placeholder {
+    color: var(--ink-muted);
+    opacity: 1;
+  }
+
+  /* Numbers that sit in columns stay in columns. */
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer utilities {
+  .paper-grain {
+    position: relative;
+  }
+
+  .paper-grain::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.55;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.13'/%3E%3C/svg%3E");
+  }
+}
+
+@layer components {
+  .stamp {
+    @apply text-[9.5px] font-bold uppercase tracking-[0.2em] text-[color:var(--ink-muted)];
+  }
+
+  .topic-input {
+    @apply block w-full resize-none overflow-hidden bg-transparent p-0 text-[32px] font-bold leading-[1.05] tracking-[-0.025em] text-ink outline-none sm:text-[40px];
+  }
+
+  .title-rule {
+    @apply mt-1.5 h-[3px] rounded-sm bg-ink;
+    width: min(13.5rem, 72%);
+    transform: rotate(-0.5deg);
+    transform-origin: left center;
+  }
+
+  .poster-leaf {
+    @apply relative inline-flex min-h-[44px] items-center px-1.5 text-left text-[15px] leading-tight text-ink sm:text-base;
+  }
+
+  .poster-leaf:hover {
+    text-decoration: underline;
+    text-underline-offset: 5px;
+    text-decoration-thickness: 1px;
+    text-decoration-color: rgba(26, 26, 24, 0.35);
+  }
+
+  .poster-leaf[aria-disabled='true'] {
+    @apply text-[color:var(--ink-faint)];
+    text-decoration: line-through;
+    text-decoration-thickness: 1.5px;
+  }
+
+  .leaf-mark {
+    @apply pointer-events-none absolute origin-left;
+    left: -2px;
+    right: -6px;
+    top: 50%;
+    height: 1.15em;
+    border-radius: 2px;
+    background: var(--highlight-wash);
+    opacity: 0;
+    transform: translateY(-50%) rotate(-0.7deg) scaleX(0.15);
+    transition:
+      opacity 140ms linear,
+      transform var(--draw-mark) var(--ease-draw);
+  }
+
+  .poster-leaf[aria-pressed='true'] .leaf-mark {
+    opacity: 1;
+    transform: translateY(-50%) rotate(-0.7deg) scaleX(1);
+  }
+
+  .leaf-text {
+    position: relative;
+  }
+
+  .slip {
+    @apply relative border border-[color:var(--rule)] bg-[color:var(--paper-raised)] px-3 pb-3.5 pt-2.5;
+    box-shadow: 1px 2px 6px rgba(26, 26, 24, 0.09);
+    transform: rotate(-0.45deg);
+  }
+
+  .slip-tape {
+    @apply pointer-events-none absolute left-1/2 h-[17px] w-[62px];
+    top: -8px;
+    background: rgba(226, 214, 180, 0.72);
+    transform: translateX(-50%) rotate(0.8deg);
+    box-shadow: 0 1px 1px rgba(26, 26, 24, 0.05);
+  }
+
+  .sentence-mark {
+    color: inherit;
+    background: var(--highlight-wash);
+    border-radius: 1px;
+    padding: 1px 2px;
+    margin: 0 -2px;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  .start-button {
+    @apply flex min-h-[52px] w-full items-center justify-between gap-3 bg-ink px-4 py-3 text-left text-[15.5px] font-semibold leading-snug text-paper transition-colors;
+  }
+
+  .start-button:hover:not(:disabled) {
+    background: #2b2b28;
+  }
+
+  .start-button:active:not(:disabled) {
+    background: #000000;
+  }
+
+  .start-button:disabled {
+    @apply cursor-not-allowed opacity-40;
+  }
+}
+
+/* The spine draws down once, on arrival. Nothing else moves on load. */
+.spine-line {
+  transform-origin: top center;
+  animation: draw-spine var(--draw-spine) var(--ease-draw) both;
+}
+
+@keyframes draw-spine {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spine-line {
+    animation: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 1ms !important;
+    animation-duration: 1ms !important;
+  }
+}

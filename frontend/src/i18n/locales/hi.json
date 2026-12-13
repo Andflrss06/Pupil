@@ -1,0 +1,69 @@
+{
+  "app": { "name": "Pupil" },
+  "punctuation": { "fullStop": "।" },
+  "new": {
+    "builderPrompt": "विषय लिखो, फिर चुनो कि कौन सुन रहा है।",
+    "topicLabel": "विषय",
+    "topicPlaceholder": "क्या समझाना है?",
+    "topicHint": "जो कक्षा में पढ़ चुके हो।",
+    "traitsUsed": "5 में से {{count}}",
+    "sayBack": "एक बार कहकर देखो",
+    "start": "समझाना शुरू करें",
+    "startHint": "शुरू करने के लिए विषय लिखो और चुनो कि कौन सुन रहा है।",
+    "profileEmpty": "अभी कोई नहीं।",
+    "profileEmptyHint": "गुण चुनते जाओ, छात्र यहाँ बनेगा।"
+  },
+  "branch": {
+    "age": "कौन सुन रहा है",
+    "interest": "किसमें रुचि",
+    "accessibility": "क्या मुश्किल है",
+    "personality": "स्वभाव"
+  },
+  "limit": { "one": "एक चुनें", "two": "दो तक" },
+  "reason": {
+    "conflict": "{{name}} से टकराता है",
+    "category": "यहाँ दो ही चलेंगे",
+    "total": "पाँच गुण भर गए"
+  },
+  "trait": {
+    "age_child10": "10 साल का बच्चा",
+    "age_teen15": "15 साल का किशोर",
+    "age_adult_novice": "नया वयस्क",
+    "age_skeptical_expert": "संदेह करने वाला विशेषज्ञ",
+    "interest_football": "फ़ुटबॉल",
+    "interest_videogames": "वीडियो गेम",
+    "interest_cooking": "खाना बनाना",
+    "interest_music": "संगीत",
+    "interest_series": "सीरीज़",
+    "a11y_short_sentences": "छोटे वाक्य",
+    "a11y_distracted_easily": "ध्यान भटकना",
+    "a11y_dyslexia_friendly": "घने पैराग्राफ",
+    "a11y_second_language": "दूसरी भाषा",
+    "pers_curious": "जिज्ञासु",
+    "pers_skeptical": "संदेह करने वाला",
+    "pers_impatient": "अधीर",
+    "pers_shy": "शर्मीला"
+  },
+  "clause": {
+    "a11y_short_sentences": "जिसे छोटे वाक्य चाहिए",
+    "a11y_distracted_easily": "जिसका ध्यान जल्दी भटक जाता है",
+    "a11y_dyslexia_friendly": "जिसे साफ़-साफ़ लिखा पाठ चाहिए",
+    "a11y_second_language": "जो दूसरी भाषा में पढ़ रहा है"
+  },
+  "profile": {
+    "interest": { "first": "जिसे {{items}} पसंद है", "more": "और जिसे {{items}} पसंद है" },
+    "accessibility": { "first": "{{items}}", "more": "और {{items}}" },
+    "personality": { "first": "जो {{items}}", "more": "और जो {{items}}" }
+  },
+  "language": {
+    "label": "भाषा",
+    "en": "English",
+    "es": "Español",
+    "hi": "हिन्दी"
+  },
+  "home": {
+    "title": "Pupil",
+    "body": "जिसे विषय नहीं आता, उसे समझाकर देखो।",
+    "start": "सत्र शुरू करें"
+  }
+}

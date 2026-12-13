@@ -1,0 +1,34 @@
+/* Design tokens — every value the interface uses lives here. */
+:root {
+  /* Ground */
+  --paper: #fbfaf4;
+  --paper-raised: #fffdf7;
+
+  /* Ink */
+  --ink: #1a1a18;
+  --ink-muted: #5f5e58;
+  --ink-faint: #6b6a63;
+
+  /* Mark */
+  --spine: #3e7c59;
+  --highlight: #e8c63c;
+  --highlight-wash: rgba(232, 198, 60, 0.62);
+  --alert: #b0402f;
+
+  /* Rules */
+  --rule: rgba(26, 26, 24, 0.16);
+  --rule-soft: rgba(26, 26, 24, 0.09);
+
+  /* Rhythm */
+  --gap-1: 0.25rem;
+  --gap-2: 0.5rem;
+  --gap-3: 0.75rem;
+  --gap-4: 1rem;
+  --gap-5: 1.5rem;
+  --gap-6: 2rem;
+
+  /* Motion — one authored grammar. */
+  --ease-draw: cubic-bezier(0.22, 0.85, 0.18, 1);
+  --draw-spine: 720ms;
+  --draw-mark: 260ms;
+}

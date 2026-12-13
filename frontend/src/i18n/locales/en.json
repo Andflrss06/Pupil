@@ -1,0 +1,69 @@
+{
+  "app": { "name": "Pupil" },
+  "punctuation": { "fullStop": "." },
+  "new": {
+    "builderPrompt": "Type your topic, then pick who's listening.",
+    "topicLabel": "Topic",
+    "topicPlaceholder": "What are you explaining?",
+    "topicHint": "What you already covered in class.",
+    "traitsUsed": "{{count}} of 5 traits",
+    "sayBack": "Say it back",
+    "start": "Begin explaining",
+    "startHint": "Name the topic and pick who's listening to start.",
+    "profileEmpty": "Nobody yet.",
+    "profileEmptyHint": "Pick traits and the student appears here."
+  },
+  "branch": {
+    "age": "Who's listening",
+    "interest": "Cares about",
+    "accessibility": "Finds hard",
+    "personality": "Temperament"
+  },
+  "limit": { "one": "pick 1", "two": "up to 2" },
+  "reason": {
+    "conflict": "clashes with {{name}}",
+    "category": "two is the most here",
+    "total": "five traits are used"
+  },
+  "trait": {
+    "age_child10": "a 10-year-old",
+    "age_teen15": "a 15-year-old",
+    "age_adult_novice": "an adult beginner",
+    "age_skeptical_expert": "a sceptical expert",
+    "interest_football": "football",
+    "interest_videogames": "video games",
+    "interest_cooking": "cooking",
+    "interest_music": "music",
+    "interest_series": "series",
+    "a11y_short_sentences": "short sentences",
+    "a11y_distracted_easily": "gets distracted",
+    "a11y_dyslexia_friendly": "dense paragraphs",
+    "a11y_second_language": "second language",
+    "pers_curious": "curious",
+    "pers_skeptical": "sceptical",
+    "pers_impatient": "impatient",
+    "pers_shy": "shy"
+  },
+  "clause": {
+    "a11y_short_sentences": "needs short sentences",
+    "a11y_distracted_easily": "gets distracted easily",
+    "a11y_dyslexia_friendly": "needs uncrowded text",
+    "a11y_second_language": "is reading in a second language"
+  },
+  "profile": {
+    "interest": { "first": "who loves {{items}}", "more": "and loves {{items}}" },
+    "accessibility": { "first": "who {{items}}", "more": "and {{items}}" },
+    "personality": { "first": "who is {{items}}", "more": "and is {{items}}" }
+  },
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "es": "Español",
+    "hi": "हिन्दी"
+  },
+  "home": {
+    "title": "Pupil",
+    "body": "Explain a topic to a student who does not know it yet.",
+    "start": "Start a session"
+  }
+}

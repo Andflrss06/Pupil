@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-13T17:05:00.000Z",
+  "title": "Design System: Pupil",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Poster Paper",
+        "canonical": "#FBFAF4",
+        "tonalRamp": ["#2A2A27", "#45453F", "#60605A", "#7B7A72", "#A2A199", "#C7C6BE", "#E4E3DB", "#FBFAF4"]
+      },
+      "paper-raised": {
+        "role": "neutral",
+        "displayName": "Raised Slip Paper",
+        "canonical": "#FFFDF7",
+        "tonalRamp": ["#2B2B28", "#46463F", "#61615A", "#7C7B73", "#A3A29A", "#C8C7BF", "#E5E4DC", "#FFFDF7"]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#1A1A18",
+        "tonalRamp": ["#000000", "#1A1A18", "#34342F", "#4F4F49", "#6A6A63", "#8C8C84", "#B8B8B0", "#E8E8E1"]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "#5F5E58",
+        "tonalRamp": ["#232320", "#3A3A35", "#4C4C46", "#5F5E58", "#7E7D76", "#A5A49C", "#CBCAC2", "#EFEEE8"]
+      },
+      "ink-faint": {
+        "role": "neutral",
+        "displayName": "Faint Ink",
+        "canonical": "#6B6A63",
+        "tonalRamp": ["#242420", "#3B3B36", "#52524C", "#6B6A63", "#8A8981", "#ADACA4", "#D0CFC7", "#F1F0EA"]
+      },
+      "spine-green": {
+        "role": "primary",
+        "displayName": "Spine Green",
+        "canonical": "#3E7C59",
+        "tonalRamp": ["#10261B", "#1B3D2B", "#28573D", "#3E7C59", "#5E9A78", "#8AB9A0", "#BBD8C9", "#E8F2EC"]
+      },
+      "highlighter": {
+        "role": "tertiary",
+        "displayName": "Highlighter",
+        "canonical": "#E8C63C",
+        "tonalRamp": ["#4A3B04", "#6E5806", "#927309", "#B8900B", "#E8C63C", "#F0D76E", "#F7E8A8", "#FDF8E0"]
+      },
+      "refusal-rust": {
+        "role": "tertiary",
+        "displayName": "Refusal Rust",
+        "canonical": "#B0402F",
+        "tonalRamp": ["#3F120C", "#5F1D14", "#7F281C", "#A03828", "#B0402F", "#C86A5B", "#E1A69C", "#F7E6E2"]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Slip Rule",
+        "canonical": "rgba(26, 26, 24, 0.16)",
+        "tonalRamp": [
+          "rgba(26, 26, 24, 0.40)",
+          "rgba(26, 26, 24, 0.34)",
+          "rgba(26, 26, 24, 0.28)",
+          "rgba(26, 26, 24, 0.22)",
+          "rgba(26, 26, 24, 0.16)",
+          "rgba(26, 26, 24, 0.12)",
+          "rgba(26, 26, 24, 0.08)",
+          "rgba(26, 26, 24, 0.04)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Topic Headline", "purpose": "The wrapping topic title; 40px from 640px." },
+      "body": { "displayName": "Leaf Word", "purpose": "Trait words on 44px rows; 16px from 640px." },
+      "caption": { "displayName": "Live Sentence", "purpose": "The student written back on the slip; 17.5px from 640px." },
+      "annotation": { "displayName": "Handwritten Note", "purpose": "Topic instruction and refusal notes, always italic." },
+      "label": { "displayName": "Branch Label", "purpose": "Tracked caps for branches, slip label and masthead." },
+      "action": { "displayName": "Action", "purpose": "The primary button label." }
+    },
+    "shadows": [
+      { "name": "slip-lift", "value": "1px 2px 6px rgba(26, 26, 24, 0.09)", "purpose": "Raises the taped slip off the poster." },
+      { "name": "page-tape-lift", "value": "0 1px 2px rgba(0, 0, 0, 0.06)", "purpose": "A cut strip of tape at the sheet's top edge." },
+      { "name": "slip-tape-lift", "value": "0 1px 1px rgba(26, 26, 24, 0.05)", "purpose": "The small tape holding the slip." }
+    ],
+    "motion": [
+      { "name": "draw-ease", "value": "cubic-bezier(0.22, 0.85, 0.18, 1)", "purpose": "The one authored easing for spine and highlighter draws." },
+      { "name": "spine-draw", "value": "720ms", "purpose": "The spine draws down once on arrival." },
+      { "name": "mark-draw", "value": "260ms", "purpose": "The highlighter swipe extends behind a chosen word." },
+      { "name": "reduced-motion", "value": "1ms", "purpose": "Under prefers-reduced-motion every transition and animation collapses." }
+    ],
+    "breakpoints": [
+      { "name": "reference", "value": "390px" },
+      { "name": "sm", "value": "640px" },
+      { "name": "sheet-max", "value": "608px" },
+      { "name": "touch-target", "value": "44px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "start-button",
+      "description": "The single action that starts the session; solid ink, full width, arrow at the far edge.",
+      "html": "<button class='ds-start'>Begin explaining <svg width='22' height='12' viewBox='0 0 22 12' fill='none' aria-hidden='true'><path d='M1 6h18.5M15 1.5 20 6l-5 4.5' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg></button>",
+      "css": ".ds-start { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 52px; padding: 12px 16px; border: 0; background: #1A1A18; color: #FBFAF4; font-family: 'Mukta', system-ui, sans-serif; font-size: 15.5px; font-weight: 600; line-height: 1.375; text-align: left; cursor: pointer; transition: background 140ms linear; } .ds-start:hover { background: #2B2B28; } .ds-start:active { background: #000000; } .ds-start:focus-visible { outline: 2px solid #1A1A18; outline-offset: 3px; } .ds-start:disabled { opacity: 0.4; cursor: not-allowed; }"
+    },
+    {
+      "name": "Topic Headline",
+      "kind": "input",
+      "refersTo": "topic-input",
+      "description": "A wrapping, growing headline that is also the topic field; the 212px rule below it is its only chrome.",
+      "html": "<div class='ds-topic-wrap'><textarea class='ds-topic' rows='1' placeholder='What are you explaining?' aria-label='Topic'></textarea><span class='ds-topic-rule' aria-hidden='true'></span></div>",
+      "css": ".ds-topic-wrap { width: 100%; } .ds-topic { display: block; width: 100%; padding: 0; border: 0; resize: none; overflow: hidden; background: transparent; color: #1A1A18; font-family: 'Mukta', system-ui, sans-serif; font-size: 32px; font-weight: 700; line-height: 1.05; letter-spacing: -0.025em; } .ds-topic::placeholder { color: #5F5E58; opacity: 1; } .ds-topic:focus-visible { outline: 2px solid #1A1A18; outline-offset: 3px; } .ds-topic-rule { display: block; width: min(13.5rem, 72%); height: 3px; margin-top: 6px; border-radius: 2px; background: #1A1A18; transform: rotate(-0.5deg); transform-origin: left center; }"
+    },
+    {
+      "name": "Poster Leaf Selected",
+      "kind": "chip",
+      "refersTo": "poster-leaf",
+      "description": "A bare 44px word with a 62% highlighter swipe behind it; never a pill.",
+      "html": "<button class='ds-leaf' aria-pressed='true'><span class='ds-leaf-mark' aria-hidden='true'></span><span class='ds-leaf-text'>football</span></button>",
+      "css": ".ds-leaf { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; border: 0; background: transparent; color: #1A1A18; font-family: 'Mukta', system-ui, sans-serif; font-size: 15px; line-height: 1.25; text-align: left; cursor: pointer; } .ds-leaf:hover .ds-leaf-text { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; text-decoration-color: rgba(26, 26, 24, 0.35); } .ds-leaf:focus-visible { outline: 2px solid #1A1A18; outline-offset: 3px; } .ds-leaf-mark { pointer-events: none; position: absolute; left: -2px; right: -6px; top: 50%; height: 1.15em; border-radius: 2px; background: rgba(232, 198, 60, 0.62); transform: translateY(-50%) rotate(-0.7deg); } .ds-leaf-text { position: relative; }"
+    },
+    {
+      "name": "Poster Leaf Blocked",
+      "kind": "chip",
+      "refersTo": "poster-leaf",
+      "description": "A refused word: muted, struck, still focusable so the reason can be read.",
+      "html": "<button class='ds-leaf ds-leaf-blocked' aria-disabled='true'><span class='ds-leaf-text'>a sceptical expert</span></button>",
+      "css": ".ds-leaf-blocked { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; border: 0; background: transparent; color: #6B6A63; font-family: 'Mukta', system-ui, sans-serif; font-size: 15px; line-height: 1.25; text-align: left; cursor: pointer; text-decoration: line-through; text-decoration-thickness: 1.5px; } .ds-leaf-blocked:focus-visible { outline: 2px solid #1A1A18; outline-offset: 3px; }"
+    },
+    {
+      "name": "Taped Slip",
+      "kind": "card",
+      "refersTo": "slip",
+      "description": "The live sentence on raised paper, taped and slightly rotated; every trait echo is swiped.",
+      "html": "<div class='ds-slip'><span class='ds-slip-tape' aria-hidden='true'></span><div class='ds-slip-head'><span class='ds-slip-label'>Say it back</span><span class='ds-slip-count'>3 of 5 traits</span></div><p class='ds-slip-sentence'>A <mark class='ds-mark'>10-year-old</mark> who loves <mark class='ds-mark'>football</mark> and needs <mark class='ds-mark'>short sentences</mark>.</p></div>",
+      "css": ".ds-slip { position: relative; padding: 10px 12px 14px; border: 1px solid rgba(26, 26, 24, 0.16); background: #FFFDF7; box-shadow: 1px 2px 6px rgba(26, 26, 24, 0.09); transform: rotate(-0.45deg); } .ds-slip-tape { pointer-events: none; position: absolute; left: 50%; top: -8px; width: 62px; height: 17px; background: rgba(226, 214, 180, 0.72); box-shadow: 0 1px 1px rgba(26, 26, 24, 0.05); transform: translateX(-50%) rotate(0.8deg); } .ds-slip-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 4px; border-bottom: 1px solid rgba(26, 26, 24, 0.16); } .ds-slip-label { color: #3E7C59; font-family: 'Mukta', system-ui, sans-serif; font-size: 9.5px; font-weight: 700; letter-spacing: 0.17em; text-transform: uppercase; } .ds-slip-count { color: #5F5E58; font-family: 'Mukta', system-ui, sans-serif; font-size: 10px; font-weight: 600; font-variant-numeric: tabular-nums; } .ds-slip-sentence { margin: 8px 0 0; color: #1A1A18; font-family: 'Tiro Devanagari Hindi', Georgia, serif; font-size: 16.5px; line-height: 1.5; } .ds-mark { padding: 1px 2px; margin: 0 -2px; border-radius: 1px; background: rgba(232, 198, 60, 0.62); color: inherit; box-decoration-break: clone; -webkit-box-decoration-break: clone; }"
+    },
+    {
+      "name": "Language Switcher",
+      "kind": "nav",
+      "description": "Three 44px language targets; the current one is ink with a 2px underline.",
+      "html": "<nav class='ds-lang' aria-label='Language'><button class='ds-lang-item ds-lang-active' aria-pressed='true' lang='en'>English</button><button class='ds-lang-item' aria-pressed='false' lang='es'>Español</button><button class='ds-lang-item' aria-pressed='false' lang='hi'>हिन्दी</button></nav>",
+      "css": ".ds-lang { display: flex; align-items: baseline; gap: 10px; font-family: 'Mukta', system-ui, sans-serif; } .ds-lang-item { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 6px; border: 0; background: transparent; color: #6B6A63; font-size: 10.5px; font-weight: 600; letter-spacing: 0.02em; text-underline-offset: 4px; cursor: pointer; transition: color 140ms linear; } .ds-lang-item:hover { color: #1A1A18; } .ds-lang-item:focus-visible { outline: 2px solid #1A1A18; outline-offset: 3px; } .ds-lang-active { color: #1A1A18; text-decoration: underline; text-decoration-thickness: 2px; text-decoration-color: #1A1A18; }"
+    },
+    {
+      "name": "Branch",
+      "kind": "custom",
+      "description": "A node on the one spine, tracked-caps label, quiet limit, wrapped leaves; no rule under the heading.",
+      "html": "<section class='ds-branch'><h2 class='ds-branch-label'><span class='ds-node' aria-hidden='true'></span>Who's listening</h2><span class='ds-branch-limit'>pick 1</span><div class='ds-branch-leaves'><button class='ds-leaf' aria-pressed='true'><span class='ds-leaf-mark'></span><span class='ds-leaf-text'>a 10-year-old</span></button><button class='ds-leaf' aria-pressed='false'><span class='ds-leaf-mark'></span><span class='ds-leaf-text'>a 15-year-old</span></button></div></section>",
+      "css": ".ds-branch { position: relative; padding-left: 44px; } .ds-branch-label { position: relative; display: inline-block; margin: 0; color: #3E7C59; font-family: 'Mukta', system-ui, sans-serif; font-size: 9.5px; font-weight: 700; letter-spacing: 0.17em; line-height: 1.2; text-transform: uppercase; } .ds-node { position: absolute; left: -27px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: #3E7C59; box-shadow: 0 0 0 3px #FBFAF4; } .ds-branch-limit { float: right; color: #5F5E58; font-family: 'Mukta', system-ui, sans-serif; font-size: 10px; font-weight: 600; font-variant-numeric: tabular-nums; } .ds-branch-leaves { display: flex; flex-wrap: wrap; gap: 0 6px; margin-top: 4px; } .ds-leaf { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; border: 0; background: transparent; color: #1A1A18; font-family: 'Mukta', system-ui, sans-serif; font-size: 15px; line-height: 1.25; cursor: pointer; } .ds-leaf-mark { position: absolute; left: -2px; right: -6px; top: 50%; height: 1.15em; border-radius: 2px; background: rgba(232, 198, 60, 0.62); transform: translateY(-50%) rotate(-0.7deg); } .ds-leaf-text { position: relative; }"
+    },
+    {
+      "name": "Refusal Note",
+      "kind": "custom",
+      "description": "The reason a word cannot be chosen, written in rust ink in the annotation hand.",
+      "html": "<p class='ds-refusal' role='status'>clashes with curious</p>",
+      "css": ".ds-refusal { margin: 6px 0 0; color: #B0402F; font-family: 'Tiro Devanagari Hindi', Georgia, serif; font-style: italic; font-size: 12.5px; line-height: 1.375; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Revision Wall Poster",
+    "overview": "Pupil looks like the sheet a student pins above a desk: one hand-ruled spine, four branches of words, a highlighter for every choice, and a taped slip at the foot that says the student back to them. The interface is paper, ink, tape and one saturated mark. It is not a form, a chip picker, or an RPG character creator, and it never borrows their furniture.\n\nThe world is built from materials that behave like stationery: a fine paper grain over the whole ground, slightly off-axis rules, a spine that draws down once on arrival, a slip rotated under tape. Typography splits the work: Mukta sets everything printed on the poster, Tiro Devanagari Hindi italic sets the handwritten annotations — the topic instruction, the live sentence, and the refusal note. Hindi is set in the same faces, never a system fallback.\n\nThe tone is a good notebook and a sharp friend. Copy is direct, lowercase where the poster would be, and never cheerleading. The only celebratory gesture is the highlighter, and it only appears where the student has chosen something.",
+    "keyCharacteristics": [
+      "One continuous green spine; branches hang from it, not from cards.",
+      "Selection is a highlighter swipe at 62%, never a pill, chip or border.",
+      "A live sentence at the foot is the emotional payoff, not a summary field.",
+      "Refusals are written in rust ink beside the word, not hidden in a tooltip.",
+      "Paper, tape and grain are structural materials, not background decoration."
+    ],
+    "rules": [
+      {
+        "name": "The One Mark Rule",
+        "body": "Highlighter is the only selection state. If a choice needs a new colour, border or shape to be visible, the composition is wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The Rust Is A Refusal Rule",
+        "body": "Rust means the student cannot choose this and the poster is telling them why. Counts, limits and hints stay muted ink.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do keep one continuous spine from the first node to the foot of the last branch.",
+      "Do make selection a 62% highlighter swipe and echo the same swipe inside the live sentence.",
+      "Do set handwritten annotations in Tiro Devanagari Hindi italic.",
+      "Do keep the 44px touch target even when a leaf is one short word.",
+      "Do let the topic headline wrap and grow; a 120-character topic must remain readable.",
+      "Do announce refusals in text (clashes with curious) and keep the refused leaf focusable.",
+      "Do hold every string in i18n and verify the Devanagari with Tiro loaded."
+    ],
+    "donts": [
+      "Don't introduce pills, chips, toggles, cards, or a rule under each branch; they turn the poster into a form.",
+      "Don't use rust for limits, counts, or emphasis; it is reserved for refusal.",
+      "Don't use an avatar, portrait, emoji, or mascot for the virtual student. The sentence is the presence.",
+      "Don't use a dashed outline or a drop-zone treatment for disabled buttons.",
+      "Don't rely on colour alone for selected, blocked, or error states; pair every state with a mark, strike, underline or text.",
+      "Don't add kickers, eyebrows, gradient text, glyph icons, hard offset shadows, or system display faces.",
+      "Don't let the highlighter exceed 62% opacity or swell into a sticker; it is a swipe of ink, not a badge."
+    ]
+  }
+}

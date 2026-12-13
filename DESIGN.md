@@ -1,0 +1,215 @@
+---
+name: Pupil
+description: A revision poster where the student builds the person they will explain to.
+colors:
+  paper: "#FBFAF4"
+  paper-raised: "#FFFDF7"
+  ink: "#1A1A18"
+  ink-muted: "#5F5E58"
+  ink-faint: "#6B6A63"
+  spine-green: "#3E7C59"
+  highlighter: "#E8C63C"
+  refusal-rust: "#B0402F"
+  rule: "rgba(26, 26, 24, 0.16)"
+typography:
+  display:
+    fontFamily: "Mukta, system-ui, sans-serif"
+    fontSize: "32px"
+    fontWeight: 700
+    lineHeight: 1.05
+    letterSpacing: "-0.025em"
+  body:
+    fontFamily: "Mukta, system-ui, sans-serif"
+    fontSize: "15px"
+    fontWeight: 400
+    lineHeight: 1.25
+    letterSpacing: "0em"
+  caption:
+    fontFamily: "\"Tiro Devanagari Hindi\", Georgia, serif"
+    fontSize: "16.5px"
+    fontWeight: 400
+    lineHeight: 1.5
+    letterSpacing: "0em"
+  annotation:
+    fontFamily: "\"Tiro Devanagari Hindi\", Georgia, serif"
+    fontSize: "12.5px"
+    fontWeight: 400
+    lineHeight: 1.375
+    letterSpacing: "0em"
+  label:
+    fontFamily: "Mukta, system-ui, sans-serif"
+    fontSize: "9.5px"
+    fontWeight: 700
+    lineHeight: 1.2
+    letterSpacing: "0.17em"
+  action:
+    fontFamily: "Mukta, system-ui, sans-serif"
+    fontSize: "15.5px"
+    fontWeight: 600
+    lineHeight: 1.375
+    letterSpacing: "0em"
+rounded:
+  mark: "2px"
+  tape: "0px"
+spacing:
+  gutter: "20px"
+  branch-indent: "44px"
+  touch: "44px"
+  rhythm-1: "4px"
+  rhythm-2: "8px"
+  rhythm-3: "12px"
+  rhythm-4: "16px"
+  rhythm-5: "24px"
+components:
+  start-button:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.paper}"
+    typography: "{typography.action}"
+    height: "52px"
+    padding: "12px 16px"
+  topic-input:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink}"
+    typography: "{typography.display}"
+    padding: "0"
+    width: "100%"
+  poster-leaf:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink}"
+    typography: "{typography.body}"
+    height: "44px"
+    padding: "0 6px"
+  slip:
+    backgroundColor: "{colors.paper-raised}"
+    textColor: "{colors.ink}"
+    typography: "{typography.caption}"
+    rounded: "{rounded.tape}"
+    padding: "10px 12px 14px"
+  branch-label:
+    textColor: "{colors.spine-green}"
+    typography: "{typography.label}"
+  refusal-note:
+    textColor: "{colors.refusal-rust}"
+    typography: "{typography.annotation}"
+---
+
+# Design System: Pupil
+
+## Overview
+
+**Creative North Star: "The Revision Wall Poster"**
+
+Pupil looks like the sheet a student pins above a desk: one hand-ruled spine, four branches of words, a highlighter for every choice, and a taped slip at the foot that says the student back to them. The interface is paper, ink, tape and one saturated mark. It is not a form, a chip picker, or an RPG character creator, and it never borrows their furniture.
+
+The world is built from materials that behave like stationery: a fine paper grain over the whole ground, slightly off-axis rules, a spine that draws down once on arrival, a slip rotated under tape. Typography splits the work: Mukta sets everything printed on the poster, Tiro Devanagari Hindi italic sets the handwritten annotations — the topic instruction, the live sentence, and the refusal note. Hindi is set in the same faces, never a system fallback.
+
+The tone is a good notebook and a sharp friend. Copy is direct, lowercase where the poster would be, and never cheerleading. The only celebratory gesture is the highlighter, and it only appears where the student has chosen something.
+
+**Key Characteristics:**
+- One continuous green spine; branches hang from it, not from cards.
+- Selection is a highlighter swipe at 62%, never a pill, chip or border.
+- A live sentence at the foot is the emotional payoff, not a summary field.
+- Refusals are written in rust ink beside the word, not hidden in a tooltip.
+- Paper, tape and grain are structural materials, not background decoration.
+
+## Colors
+
+A warm paper field, near-black ink, one green structural line, one yellow mark, and rust reserved for refused choices.
+
+### Primary
+
+- **Spine Green** (#3E7C59): the single vertical spine, its nodes, branch labels, and the labels on the slip. It is the poster's structure, never a decorative stripe on a box.
+
+### Neutral
+
+- **Paper** (#FBFAF4): the page ground and the sheet itself; always carries the grain.
+- **Raised Paper** (#FFFDF7): the taped slip only, so it reads as a separate piece laid on the poster.
+- **Ink** (#1A1A18): titles, leaf words, the live sentence, and the primary button fill.
+- **Ink Muted** (#5F5E58): secondary instructions, counts, limits, placeholder text and the disabled hint.
+- **Ink Faint** (#6B6A63): the quietest body-sized text, including refused leaves before they are struck.
+- **Rule** (rgba(26, 26, 24, 0.16)): the slip's inner rule. The softer 9% variant is the sheet edge on wide screens.
+
+### Tertiary
+
+- **Highlighter** (#E8C63C at 62%): the only saturated surface; every selected leaf and every echoed trait inside the live sentence.
+- **Refusal Rust** (#B0402F): only refusals and their handwritten reason. Never informational limits, never decoration.
+
+### Named Rules
+
+**The One Mark Rule.** Highlighter is the only selection state. If a choice needs a new colour, border or shape to be visible, the composition is wrong.
+
+**The Rust Is A Refusal Rule.** Rust means the student cannot choose this and the poster is telling them why. Counts, limits and hints stay muted ink.
+
+## Typography
+
+**Display / Body Fonts:** Mukta (400–800), with system-ui and sans-serif fallbacks, for every printed word. **Annotation Font:** Tiro Devanagari Hindi (regular and italic), for handwritten notes and the live sentence.
+
+Mukta's humanist forms hold Latin and Devanagari at the same rhythm, so the poster does not change voice between languages. Tiro is reserved for the hand: annotations are italic, slightly warmer, and always shorter than the printed copy.
+
+### Hierarchy
+
+- **Display** (700, 32px, 1.05, -0.025em; 40px from 640px): the topic as a wrapping headline. It grows with its content instead of scrolling sideways.
+- **Title** (700, 15.5px/600 action): the primary button label and the strongest control voice.
+- **Body** (400, 15px, 1.25; 16px from 640px): trait leaves, with 44px rows so the words are comfortable to tap.
+- **Caption** (Tiro, 400, 16.5px, 1.5; 17.5px from 640px): the live sentence on the slip.
+- **Annotation** (Tiro italic, 12.5px, 1.375): the topic instruction and refusal notes.
+- **Label** (700, 9.5px, 0.17em tracking, uppercase; 10px from 640px): branch names, slip label, masthead at 0.2em.
+
+## Layout
+
+Mobile-first with a 390px reference. A single sheet is centred at a maximum width of 38rem and carries 20px side gutters, widening to 32px from 640px. The page always fills at least the dynamic viewport height.
+
+The spine sits 21px from the sheet's content edge; branches start at 44px, leaving the spine its own gutter. Branch rows are tight (16px between branches) while the slip and action are pushed to the foot with `margin-top: auto`, so the builder breathes in the middle and the payoff stays in thumb reach. The footer is sticky at the bottom and reserves the device safe-area inset.
+
+At 320px the headline wraps to two lines and the poster scrolls vertically; no control ever scrolls sideways. Text fields and consequences reflow; the 44px language targets wrap below the masthead when the row cannot hold both.
+
+## Elevation & Depth
+
+The world is flat paper with two lifted pieces. Depth comes from overlap and a soft directional shadow, never from glows or hard offset shadows.
+
+- **Slip lift:** `1px 2px 6px rgba(26, 26, 24, 0.09)` under the raised slip.
+- **Tape lift:** `0 1px 2px rgba(0, 0, 0, 0.06)` on the page tape; `0 1px 1px rgba(26, 26, 24, 0.05)` on the slip tape.
+- **Paper grain:** an inline SVG fractal-noise tile at 13% opacity over a 55% layer, multiplied by the ground; it never sits above interactive text.
+- **Focus:** a 2px ink outline with 3px offset; the browser default ring is replaced everywhere.
+
+## Shapes
+
+Almost nothing is rounded. Leaves are bare words, buttons are rectangles, the slip is a rectangle, and the page tape is a cut strip. The only radii are a 2px softening on highlighter marks and the full-round spine nodes — a 10px dot with a 3px paper ring. Rules are hand-made: the title underline is 212px wide, 3px thick, rotated -0.5°; the spine is 2px and rotated a quarter degree; the slip is rotated -0.45°; tape strips are rotated between 0.8° and -1.6°.
+
+## Components
+
+**Topic headline.** A borderless textarea that reads as the poster's title. It wraps, grows with the content, caps at 120 characters, and refuses newlines. Empty, it shows a muted question; filled, it is full ink. The 212px hand rule below it is the field's only chrome. Focus is the global 2px ink ring.
+
+**Poster leaf.** A 44px-tall bare word button with a 6px horizontal pad. Hover adds a thin ink underline. Selected leaves get the 62% highlighter swipe, which extends 2px left and 6px right of the word, sits 1.15em tall, and draws in over 260ms. Blocked leaves are muted, struck through, still focusable, and explain themselves when activated.
+
+**Branch.** A green node on the spine, a 9.5px tracked-caps label, an optional quiet limit at the right, and a wrapped run of leaves. There is no rule under a branch heading; the spine is the only line.
+
+**Refusal note.** Appears under the branch in Tiro italic rust at 12.5px, announced politely. It names the conflicting trait ("clashes with curious") rather than saying "invalid".
+
+**Slip.** The taped payoff at the foot: raised paper, 1px rule under its label row, the live sentence in Tiro, and every trait echo swiped in highlighter. Its label row carries the count of traits used. Empty, it says "Nobody yet." in muted ink.
+
+**Start button.** Full width, minimum 52px, ink fill, paper text, arrow at the right. Disabled, it is the same solid shape at 40% presence, with a plain-language hint below it; never a dashed outline.
+
+**Language switcher.** Three 44px targets in the masthead row, current language in ink with a 2px underline, the others in ink-faint. It wraps below the masthead at narrow widths and never clips.
+
+## Do's and Don'ts
+
+### Do:
+
+- **Do** keep one continuous spine from the first node to the foot of the last branch.
+- **Do** make selection a 62% highlighter swipe and echo the same swipe inside the live sentence.
+- **Do** set handwritten annotations in Tiro Devanagari Hindi italic.
+- **Do** keep the 44px touch target even when a leaf is one short word.
+- **Do** let the topic headline wrap and grow; a 120-character topic must remain readable.
+- **Do** announce refusals in text (`clashes with curious`) and keep the refused leaf focusable.
+- **Do** hold every string in i18n and verify the Devanagari with Tiro loaded.
+
+### Don't:
+
+- **Don't** introduce pills, chips, toggles, cards, or a rule under each branch; they turn the poster into a form.
+- **Don't** use rust for limits, counts, or emphasis; it is reserved for refusal.
+- **Don't** use an avatar, portrait, emoji, or mascot for the virtual student. The sentence is the presence.
+- **Don't** use a dashed outline or a drop-zone treatment for disabled buttons.
+- **Don't** rely on colour alone for selected, blocked, or error states; pair every state with a mark, strike, underline or text.
+- **Don't** add kickers, eyebrows, gradient text, glyph icons, hard offset shadows, or system display faces.
+- **Don't** let the highlighter exceed 62% opacity or swell into a sticker; it is a swipe of ink, not a badge.
