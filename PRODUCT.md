@@ -47,9 +47,9 @@ Constraints:
 - Trait prompt fragments are internal and never sent to the client.
 - All UI strings go through i18n; no hardcoded copy.
 - Solo student developer building with AI assistance: simple, readable, conventional code that the developer can learn from.
-- Hackathon build window closes mid-December 2026; scope beyond the MVP is explicitly nice-to-have (exam-photo mode, read-aloud replies, server-side transcription, shareable result card).
+- Hackathon build window closes mid-December 2026. Out of scope for this build (decided 2026-12-13): exam-photo mode, read-aloud replies, server-side transcription, shareable result card. The MVP plus Web Speech voice input is the whole demo.
 
-Undecided: deploy hosts (backend, database, frontend) and whether nice-to-have modes make the cut.
+Undecided: deploy hosts (backend, database, frontend), to be chosen after the chat and evaluation work.
 
 ## Brand Commitments
 
