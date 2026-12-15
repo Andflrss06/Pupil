@@ -76,7 +76,7 @@
   }
 
   .poster-leaf {
-    @apply relative inline-flex min-h-[44px] items-center px-0.5 text-left text-[12px] leading-tight text-ink whitespace-nowrap sm:px-1 sm:text-[13px];
+    @apply relative inline-flex min-h-[44px] max-w-full items-center px-1 text-left text-[12.5px] leading-snug text-ink sm:px-1.5 sm:text-[13px];
   }
 
   .poster-leaf:hover {
@@ -181,8 +181,39 @@
   }
 }
 
+.score-reveal {
+  animation: score-reveal 360ms var(--ease-draw) both;
+}
+
+.score-bar-fill {
+  transform-origin: left center;
+  animation: score-bar-fill 480ms var(--ease-draw) 120ms both;
+}
+
+@keyframes score-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes score-bar-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .spine-line {
+  .spine-line,
+  .score-reveal,
+  .score-bar-fill {
     animation: none;
   }
 
