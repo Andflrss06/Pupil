@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import LanguageSwitcher from '../components/LanguageSwitcher'
+import ThemeToggle from '../components/ThemeToggle'
 
 export default function Home() {
   const { t } = useTranslation()
@@ -8,8 +9,8 @@ export default function Home() {
   return (
     <main className="paper-grain min-h-dvh bg-paper">
       <div className="mx-auto flex min-h-dvh w-full max-w-sheet flex-col px-5 sm:px-8">
-        <header className="flex items-baseline justify-between gap-4 pt-7">
-          <span className="stamp">{t('app.name')}</span>
+        <header className="flex items-center justify-between gap-4 pt-7">
+          <ThemeToggle />
           <LanguageSwitcher />
         </header>
 

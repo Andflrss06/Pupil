@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 import ProfileSlip from '../components/ProfileSlip'
+import ThemeToggle from '../components/ThemeToggle'
 import TraitBranch from '../components/TraitBranch'
 import { buildProfileSentence } from '../lib/profile'
 import {
@@ -91,12 +92,12 @@ export default function NewSession() {
       <div className="relative mx-auto flex min-h-dvh w-full max-w-sheet flex-col px-5 sm:border-x sm:border-[color:var(--rule-soft)] sm:px-8">
         <span
           aria-hidden="true"
-          className="absolute left-1/2 top-0 h-[18px] w-24 -translate-x-1/2 -rotate-[1.6deg] bg-[rgba(226,214,180,0.72)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
+          className="absolute left-1/2 top-0 h-[18px] w-24 -translate-x-1/2 -rotate-[1.6deg] bg-[color:var(--tape)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
         />
 
         <header className="pt-3">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-            <span className="stamp">{t('app.name')}</span>
+            <ThemeToggle />
             <LanguageSwitcher />
           </div>
 
@@ -153,7 +154,7 @@ export default function NewSession() {
         <div className="sticky bottom-0 mt-auto pb-[env(safe-area-inset-bottom)] pt-6">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 -top-1 bottom-0 bg-gradient-to-t from-paper via-[rgba(251,250,244,0.96)] to-[rgba(251,250,244,0)]"
+            className="pointer-events-none absolute inset-x-0 -top-1 bottom-0 bg-gradient-to-t from-paper via-[color:var(--paper-fade)] to-[color:var(--paper-clear)]"
           />
           <div className="relative">
             <ProfileSlip sentence={sentence} count={selected.length} />

@@ -41,7 +41,7 @@ export default function ProfileSlip({ sentence, count }: ProfileSlipProps) {
       <span aria-hidden="true" className="slip-tape" />
 
       <div className="flex items-baseline justify-between gap-3 border-b border-[color:var(--rule)] pb-1">
-        <span className="text-[9.5px] font-bold uppercase tracking-[0.17em] text-spine">
+        <span className="text-[9.5px] font-bold uppercase tracking-[0.17em] text-ink">
           {t('new.sayBack')}
         </span>
         <span className="tnum text-[10px] font-semibold text-[color:var(--ink-muted)]">

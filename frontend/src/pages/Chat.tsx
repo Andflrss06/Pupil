@@ -23,7 +23,7 @@ export default function Chat() {
         </header>
 
         <div className="mt-8">
-          <p className="text-[9.5px] font-bold uppercase tracking-[0.17em] text-spine">
+          <p className="text-[9.5px] font-bold uppercase tracking-[0.17em] text-ink">
             {t('new.sayBack')}
           </p>
           <p className="mt-2 max-w-[24rem] font-serif text-[17px] leading-relaxed text-ink">

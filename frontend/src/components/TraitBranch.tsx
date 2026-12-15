@@ -22,7 +22,7 @@ export default function TraitBranch({ category, selected, notice, onToggle }: Tr
       <div className="flex items-baseline justify-between gap-3">
         <h2
           id={headingId}
-          className="relative text-[9.5px] font-bold uppercase tracking-[0.17em] text-spine sm:text-[10px]"
+          className="relative text-[9.5px] font-bold uppercase tracking-[0.17em] text-ink sm:text-[10px]"
         >
           <span
             aria-hidden="true"
@@ -35,13 +35,13 @@ export default function TraitBranch({ category, selected, notice, onToggle }: Tr
         </span>
       </div>
 
-      <ul className="mt-1 flex flex-wrap gap-x-1.5">
+      <ul className="mt-1 flex flex-nowrap gap-x-0.5 overflow-x-auto sm:gap-x-1">
         {traitsIn(category.id).map((trait) => {
           const chosen = selected.includes(trait.id)
           const blocked = !chosen && blockReason(trait, selected) !== null
 
           return (
-            <li key={trait.id}>
+            <li key={trait.id} className="shrink-0">
               <button
                 type="button"
                 aria-pressed={chosen}
