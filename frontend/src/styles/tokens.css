@@ -28,6 +28,7 @@
   /* Materials */
   --tape: rgba(226, 214, 180, 0.72);
   --shadow-slip: rgba(26, 26, 24, 0.09);
+  --shadow-sheet: 0 2px 4px rgba(26, 26, 24, 0.10), 0 16px 36px rgba(26, 26, 24, 0.16);
 
   /* Rhythm */
   --gap-1: 0.25rem;
@@ -66,4 +67,5 @@
 
   --tape: rgba(126, 112, 78, 0.5);
   --shadow-slip: rgba(0, 0, 0, 0.5);
+  --shadow-sheet: 0 2px 4px rgba(0, 0, 0, 0.5), 0 18px 44px rgba(0, 0, 0, 0.65);
 }

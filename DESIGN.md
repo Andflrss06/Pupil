@@ -127,7 +127,7 @@ A warm paper field, near-black ink, one black structural line, one yellow mark, 
 - **Ink** (#1A1A18): titles, leaf words, the live sentence, and the primary button fill.
 - **Ink Muted** (#5F5E58): secondary instructions, counts, limits, placeholder text and the disabled hint.
 - **Ink Faint** (#6B6A63): the quietest body-sized text, including refused leaves before they are struck.
-- **Rule** (rgba(26, 26, 24, 0.16)): the slip's inner rule. The softer 9% variant is the sheet edge on wide screens.
+- **Rule** (rgba(26, 26, 24, 0.16)): the slip's inner rule and the sheet's outer edge.
 
 ### Tertiary
 
@@ -161,16 +161,17 @@ Mukta's humanist forms hold Latin and Devanagari at the same rhythm, so the post
 
 ## Layout
 
-Mobile-first with a 390px reference. A single sheet is centred at a maximum width of 38rem and carries 20px side gutters, widening to 32px from 640px. The page always fills at least the dynamic viewport height.
+Mobile-first with a 390px reference. A single sheet is centred at a maximum width of 38rem and carries 20px side gutters, widening to 32px from 640px. The page always fills at least the dynamic viewport height, and the sheet keeps an even 20px gutter above and below so its edges never touch the viewport and the builder stays above the fold.
 
-The spine sits 21px from the sheet's content edge; branches start at 44px, leaving the spine its own gutter. Branch rows are tight (16px between branches) while the slip and action are pushed to the foot with `margin-top: auto`, so the builder breathes in the middle and the payoff stays in thumb reach. The footer is sticky at the bottom and reserves the device safe-area inset.
+The spine sits 21px from the sheet's content edge; branches start at 44px, leaving the spine its own gutter. Branch rows are tight (12px between branches) while the slip and action are pushed to the foot with `margin-top: auto`, so the builder breathes in the middle and the payoff stays in thumb reach. The footer is sticky at the bottom, keeps 16px of inner bottom padding so the action never touches the sheet edge, and reserves the device safe-area inset.
 
 At 320px the headline wraps to two lines and the poster scrolls vertically; no control ever scrolls sideways. Text fields and consequences reflow; the 44px language targets wrap below the masthead when the row cannot hold both.
 
 ## Elevation & Depth
 
-The world is flat paper with two lifted pieces. Depth comes from overlap and a soft directional shadow, never from glows or hard offset shadows.
+The world is flat paper with three lifted pieces: the sheet, the taped slip, and the tape strips. Depth comes from overlap and a soft directional shadow, never from glows or hard offset shadows.
 
+- **Sheet lift:** `0 2px 4px rgba(26, 26, 24, 0.10), 0 16px 36px rgba(26, 26, 24, 0.16)` under the sheet, which carries a 1px rule edge all around so it reads as a piece of paper taped to a wall.
 - **Slip lift:** `1px 2px 6px rgba(26, 26, 24, 0.09)` under the raised slip.
 - **Tape lift:** `0 1px 2px rgba(0, 0, 0, 0.06)` on the page tape; `0 1px 1px rgba(26, 26, 24, 0.05)` on the slip tape.
 - **Paper grain:** an inline SVG fractal-noise tile at 13% opacity over a 55% layer, multiplied by the ground; it never sits above interactive text.
@@ -178,7 +179,7 @@ The world is flat paper with two lifted pieces. Depth comes from overlap and a s
 
 ## Shapes
 
-Almost nothing is rounded. Leaves are bare words, buttons are rectangles, the slip is a rectangle, and the page tape is a cut strip. The only radii are a 2px softening on highlighter marks and the full-round spine nodes — a 10px dot with a 3px paper ring. Rules are hand-made: the title underline is 212px wide, 3px thick, rotated -0.5°; the spine is 2px and rotated a quarter degree; the slip is rotated -0.45°; tape strips are rotated between 0.8° and -1.6°.
+Almost nothing is rounded. Leaves are bare words, buttons are rectangles, the slip is a rectangle, and the page tape is a cut strip that straddles the sheet's top edge, half above and half below. The only radii are a 2px softening on highlighter marks and the full-round spine nodes — a 10px dot with a 3px paper ring. Rules are hand-made: the title underline is 212px wide, 3px thick, rotated -0.5°; the spine is 2px and rotated a quarter degree; the slip is rotated -0.45°; tape strips are rotated between 0.8° and -1.6°.
 
 ## Components
 

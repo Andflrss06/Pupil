@@ -9,7 +9,6 @@
     "traitsUsed": "{{count}} de 5 rasgos",
     "sayBack": "Dilo tú",
     "start": "Empezar a explicar",
-    "startHint": "Escribe el tema y elige quién escucha para empezar.",
     "profileEmpty": "Todavía nadie.",
     "profileEmptyHint": "Elige rasgos y el estudiante aparece aquí."
   },
