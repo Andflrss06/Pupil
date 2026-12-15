@@ -4,8 +4,10 @@ import time
 from google import genai
 from google.genai import types
 from google.genai.errors import APIError
+from pydantic import ValidationError
 
 from app.config import settings
+from app.schemas import EvaluationLLMOut
 
 logger = logging.getLogger(__name__)
 
@@ -69,28 +71,17 @@ def _build_contents(
     return contents
 
 
-def chat_reply(
-    system_prompt: str,
-    history: list[tuple[str, str]],
-    user_message: str,
+def _generate_with_retry(
+    *,
+    model_name: str,
+    contents: list[types.Content] | str,
+    config: types.GenerateContentConfig,
+    op_name: str,
 ) -> str:
-    """Send a chat turn to Gemini with one retry on 429/transient errors."""
-    model_name = settings.GEMINI_MODEL.strip()
-    if not model_name:
-        raise GeminiClientError(
-            status_code=503,
-            code="ai_unavailable",
-            detail="GEMINI_MODEL is not configured on the server",
-        )
-
+    """Call Gemini generate_content with one retry on 429/transient errors."""
     client = _get_client()
-    contents = _build_contents(history, user_message)
-    config = types.GenerateContentConfig(
-        system_instruction=system_prompt,
-        temperature=0.7,
-    )
-
     last_exc: Exception | None = None
+
     for attempt in range(2):
         start = time.monotonic()
         try:
@@ -102,25 +93,26 @@ def chat_reply(
             latency_ms = int((time.monotonic() - start) * 1000)
             usage = getattr(response, "usage_metadata", None)
             logger.info(
-                "Gemini chat_reply model=%s latency_ms=%d prompt_tokens=%s output_tokens=%s",
+                "Gemini %s model=%s latency_ms=%d prompt_tokens=%s output_tokens=%s",
+                op_name,
                 model_name,
                 latency_ms,
                 getattr(usage, "prompt_token_count", None),
                 getattr(usage, "candidates_token_count", None),
             )
-            reply_text = (response.text or "").strip()
-            if not reply_text:
+            text = (response.text or "").strip()
+            if not text:
                 raise GeminiClientError(
                     status_code=502,
                     code="ai_bad_output",
                     detail="Gemini returned an empty response",
                 )
-            return reply_text
+            return text
         except GeminiClientError:
             raise
         except APIError as exc:
             last_exc = exc
-            logger.warning("Gemini APIError on attempt %d: code=%s", attempt + 1, exc.code)
+            logger.warning("Gemini %s APIError attempt %d: code=%s", op_name, attempt + 1, exc.code)
             if attempt == 0 and _is_transient_error(exc):
                 time.sleep(2.0 if _is_rate_limit_error(exc) else 1.5)
                 continue
@@ -137,7 +129,9 @@ def chat_reply(
             ) from exc
         except Exception as exc:
             last_exc = exc
-            logger.warning("Gemini transient error on attempt %d: %s", attempt + 1, type(exc).__name__)
+            logger.warning(
+                "Gemini %s transient error attempt %d: %s", op_name, attempt + 1, type(exc).__name__
+            )
             if attempt == 0:
                 time.sleep(1.5)
                 continue
@@ -151,4 +145,69 @@ def chat_reply(
         status_code=503,
         code="ai_unavailable",
         detail="AI service failed after retry",
+    ) from last_exc
+
+
+def chat_reply(
+    system_prompt: str,
+    history: list[tuple[str, str]],
+    user_message: str,
+) -> str:
+    """Send a chat turn to Gemini with one retry on 429/transient errors."""
+    model_name = settings.GEMINI_MODEL.strip()
+    if not model_name:
+        raise GeminiClientError(
+            status_code=503,
+            code="ai_unavailable",
+            detail="GEMINI_MODEL is not configured on the server",
+        )
+
+    contents = _build_contents(history, user_message)
+    config = types.GenerateContentConfig(
+        system_instruction=system_prompt,
+        temperature=0.7,
+    )
+    return _generate_with_retry(
+        model_name=model_name,
+        contents=contents,
+        config=config,
+        op_name="chat_reply",
+    )
+
+
+def evaluate(system_instruction: str, evaluation_input: str) -> EvaluationLLMOut:
+    """Run structured JSON evaluation with GEMINI_MODEL_EVAL and validate via Pydantic."""
+    model_name = settings.eval_model
+    if not model_name:
+        raise GeminiClientError(
+            status_code=503,
+            code="ai_unavailable",
+            detail="GEMINI_MODEL_EVAL / GEMINI_MODEL is not configured on the server",
+        )
+
+    config = types.GenerateContentConfig(
+        system_instruction=system_instruction,
+        response_mime_type="application/json",
+        response_schema=EvaluationLLMOut,
+        temperature=0.3,
+    )
+
+    last_exc: Exception | None = None
+    for parse_attempt in range(2):
+        raw_json = _generate_with_retry(
+            model_name=model_name,
+            contents=evaluation_input,
+            config=config,
+            op_name="evaluate",
+        )
+        try:
+            return EvaluationLLMOut.model_validate_json(raw_json)
+        except ValidationError as exc:
+            last_exc = exc
+            logger.warning("Gemini evaluate JSON validation failed on attempt %d", parse_attempt + 1)
+
+    raise GeminiClientError(
+        status_code=502,
+        code="ai_bad_output",
+        detail="AI returned invalid evaluation format. Please try again.",
     ) from last_exc

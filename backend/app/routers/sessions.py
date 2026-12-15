@@ -1,6 +1,7 @@
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import JSONResponse
 from sqlmodel import Session as DBSession
 from sqlmodel import select
 
@@ -8,9 +9,18 @@ from app import gemini_client
 from app.config import settings
 from app.db import get_session
 from app.deps import get_device
-from app.models import Device, Message, Session
-from app.prompts import build_first_message, build_system_prompt
-from app.schemas import MessageCreate, MessageReplyOut, SessionCreate, SessionCreateOut
+from app.models import Device, Evaluation, Message, Session, utc_now
+from app.prompts import build_evaluation_prompt, build_first_message, build_system_prompt
+from app.schemas import (
+    EvaluationOut,
+    MessageCreate,
+    MessageOut,
+    MessageReplyOut,
+    SessionCreate,
+    SessionCreateOut,
+    SessionDetailOut,
+    SessionListItemOut,
+)
 from app.traits import SUPPORTED_LANGUAGES, validate_trait_ids
 
 router = APIRouter(prefix="/api/sessions", tags=["sessions"])
@@ -164,4 +174,201 @@ def post_message(
         content=student_msg.content,
         created_at=student_msg.created_at,
         turn_count=db_session.turn_count,
+    )
+
+
+@router.get("", response_model=list[SessionListItemOut])
+def list_sessions(
+    device: Device = Depends(get_device),
+    db: DBSession = Depends(get_session),
+) -> list[SessionListItemOut]:
+    """List all sessions belonging to the current device, newest first."""
+    rows = db.exec(
+        select(Session, Evaluation.score_total)
+        .outerjoin(Evaluation, Evaluation.session_id == Session.id)
+        .where(Session.device_id == device.id)
+        .order_by(Session.created_at.desc())
+    ).all()
+
+    return [
+        SessionListItemOut(
+            id=s.id,
+            device_id=s.device_id,
+            topic_title=s.topic_title,
+            source_kind=s.source_kind,
+            language=s.language,
+            trait_ids=s.trait_ids,
+            status=s.status,
+            turn_count=s.turn_count,
+            created_at=s.created_at,
+            finished_at=s.finished_at,
+            score_total=score_total,
+        )
+        for s, score_total in rows
+    ]
+
+
+@router.get("/{session_id}", response_model=SessionDetailOut)
+def get_session_detail(
+    session_id: UUID,
+    device: Device = Depends(get_device),
+    db: DBSession = Depends(get_session),
+) -> SessionDetailOut:
+    """Return a single session with its messages and optional evaluation."""
+    db_session = db.exec(
+        select(Session).where(Session.id == session_id, Session.device_id == device.id)
+    ).first()
+    if db_session is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Session not found",
+        )
+
+    messages = db.exec(
+        select(Message)
+        .where(Message.session_id == db_session.id)
+        .order_by(Message.created_at.asc())
+    ).all()
+
+    evaluation = db.exec(
+        select(Evaluation).where(Evaluation.session_id == db_session.id)
+    ).first()
+
+    return SessionDetailOut(
+        id=db_session.id,
+        device_id=db_session.device_id,
+        topic_title=db_session.topic_title,
+        source_text=db_session.source_text,
+        source_kind=db_session.source_kind,
+        language=db_session.language,
+        trait_ids=db_session.trait_ids,
+        status=db_session.status,
+        turn_count=db_session.turn_count,
+        created_at=db_session.created_at,
+        finished_at=db_session.finished_at,
+        messages=[
+            MessageOut(
+                id=m.id,
+                session_id=m.session_id,
+                role=m.role,
+                content=m.content,
+                created_at=m.created_at,
+            )
+            for m in messages
+        ],
+        evaluation=(
+            EvaluationOut(
+                id=evaluation.id,
+                session_id=evaluation.session_id,
+                score_total=evaluation.score_total,
+                score_clarity=evaluation.score_clarity,
+                score_accuracy=evaluation.score_accuracy,
+                score_analogies=evaluation.score_analogies,
+                score_adaptation=evaluation.score_adaptation,
+                strengths=evaluation.strengths,
+                gaps=evaluation.gaps,
+                summary=evaluation.summary,
+                suggested_next=evaluation.suggested_next,
+                created_at=evaluation.created_at,
+            )
+            if evaluation
+            else None
+        ),
+    )
+
+
+@router.post("/{session_id}/finish", response_model=EvaluationOut)
+def finish_session(
+    session_id: UUID,
+    device: Device = Depends(get_device),
+    db: DBSession = Depends(get_session),
+) -> EvaluationOut | JSONResponse:
+    """Evaluate the session transcript via Gemini, store Evaluation, and mark finished."""
+    db_session = db.exec(
+        select(Session).where(Session.id == session_id, Session.device_id == device.id)
+    ).first()
+    if db_session is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Session not found",
+        )
+
+    existing_eval = db.exec(
+        select(Evaluation).where(Evaluation.session_id == db_session.id)
+    ).first()
+    if existing_eval is not None:
+        return EvaluationOut(
+            id=existing_eval.id,
+            session_id=existing_eval.session_id,
+            score_total=existing_eval.score_total,
+            score_clarity=existing_eval.score_clarity,
+            score_accuracy=existing_eval.score_accuracy,
+            score_analogies=existing_eval.score_analogies,
+            score_adaptation=existing_eval.score_adaptation,
+            strengths=existing_eval.strengths,
+            gaps=existing_eval.gaps,
+            summary=existing_eval.summary,
+            suggested_next=existing_eval.suggested_next,
+            created_at=existing_eval.created_at,
+        )
+
+    if db_session.turn_count < 2:
+        return JSONResponse(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            content={
+                "detail": "At least 2 user turns are required before finishing.",
+                "code": "too_few_turns",
+            },
+        )
+
+    messages = db.exec(
+        select(Message)
+        .where(Message.session_id == db_session.id)
+        .order_by(Message.created_at.asc())
+    ).all()
+    transcript = [(m.role, m.content) for m in messages]
+
+    system_instruction, evaluation_input = build_evaluation_prompt(
+        topic_title=db_session.topic_title,
+        source_text=db_session.source_text,
+        trait_ids=db_session.trait_ids,
+        transcript=transcript,
+        language=db_session.language,
+    )
+
+    result = gemini_client.evaluate(system_instruction, evaluation_input)
+
+    evaluation = Evaluation(
+        session_id=db_session.id,
+        score_total=result.score_total,
+        score_clarity=result.score_clarity,
+        score_accuracy=result.score_accuracy,
+        score_analogies=result.score_analogies,
+        score_adaptation=result.score_adaptation,
+        strengths=result.strengths,
+        gaps=result.gaps,
+        summary=result.summary,
+        suggested_next=result.suggested_next,
+    )
+    db_session.status = "finished"
+    db_session.finished_at = utc_now()
+
+    db.add(evaluation)
+    db.add(db_session)
+    db.commit()
+    db.refresh(evaluation)
+
+    return EvaluationOut(
+        id=evaluation.id,
+        session_id=evaluation.session_id,
+        score_total=evaluation.score_total,
+        score_clarity=evaluation.score_clarity,
+        score_accuracy=evaluation.score_accuracy,
+        score_analogies=evaluation.score_analogies,
+        score_adaptation=evaluation.score_adaptation,
+        strengths=evaluation.strengths,
+        gaps=evaluation.gaps,
+        summary=evaluation.summary,
+        suggested_next=evaluation.suggested_next,
+        created_at=evaluation.created_at,
     )
