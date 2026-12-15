@@ -10,6 +10,7 @@ class TraitOptionOut(BaseModel):
     id: str
     label: str
     conflicts: list[str]
+    featured: bool = False
 
 
 class TraitCategoryOut(BaseModel):

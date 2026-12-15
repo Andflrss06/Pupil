@@ -1,3 +1,4 @@
+import logging
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -10,7 +11,12 @@ from app.config import settings
 from app.db import get_session
 from app.deps import get_device
 from app.models import Device, Evaluation, Message, Session, utc_now
-from app.prompts import build_evaluation_prompt, build_first_message, build_system_prompt
+from app.prompts import (
+    build_evaluation_prompt,
+    build_first_message,
+    build_opening_instruction,
+    build_system_prompt,
+)
 from app.schemas import (
     EvaluationOut,
     MessageCreate,
@@ -24,6 +30,7 @@ from app.schemas import (
 from app.traits import SUPPORTED_LANGUAGES, validate_trait_ids
 
 router = APIRouter(prefix="/api/sessions", tags=["sessions"])
+logger = logging.getLogger(__name__)
 
 
 @router.post("", response_model=SessionCreateOut, status_code=status.HTTP_201_CREATED)
@@ -79,7 +86,20 @@ def create_session(
 
     db.flush()
 
-    first_message = build_first_message(topic_title, payload.language)
+    system_prompt = build_system_prompt(
+        topic_title=topic_title,
+        source_text=source_text,
+        trait_ids=trait_ids,
+        language=payload.language,
+    )
+    opening_instruction = build_opening_instruction(topic_title, payload.language)
+    try:
+        first_message = gemini_client.generate_opening_message(system_prompt, opening_instruction)
+    except gemini_client.GeminiClientError as exc:
+        # Session creation must never fail because of the opening message.
+        logger.warning("Falling back to templated opening message: code=%s", exc.code)
+        first_message = build_first_message(topic_title, payload.language, trait_ids)
+
     opening_msg = Message(
         session_id=db_session.id,
         role="student",

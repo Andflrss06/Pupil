@@ -52,7 +52,7 @@ export function buildProfileSentence(
   locale: string,
 ): ProfileSentence | null {
   const chosen = selected.map((id) => TRAITS_BY_ID.get(id)).filter(Boolean)
-  const age = chosen.find((trait) => trait!.category === 'age')
+  const age = chosen.find((trait) => trait!.category === 'age_level')
   if (!age) return null
 
   const parts: string[] = [t(age.labelKey)]

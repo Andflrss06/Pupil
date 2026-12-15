@@ -76,7 +76,7 @@
   }
 
   .poster-leaf {
-    @apply relative inline-flex min-h-[44px] items-center px-0.5 text-left text-[12px] leading-tight text-ink whitespace-nowrap sm:px-1 sm:text-[13px];
+    @apply relative inline-flex min-h-[44px] max-w-full items-center px-1 text-left text-[12.5px] leading-snug text-ink sm:px-1.5 sm:text-[13px];
   }
 
   .poster-leaf:hover {

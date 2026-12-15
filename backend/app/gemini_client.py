@@ -13,6 +13,7 @@ logger = logging.getLogger(__name__)
 
 MAX_HISTORY_MESSAGES = 20
 REQUEST_TIMEOUT_MS = 30_000
+OPENING_TIMEOUT_MS = 10_000  # Gemini API enforces a 10s minimum server-side deadline.
 
 
 class GeminiClientError(Exception):
@@ -25,7 +26,7 @@ class GeminiClientError(Exception):
         self.detail = detail
 
 
-def _get_client() -> genai.Client:
+def _get_client(timeout_ms: int = REQUEST_TIMEOUT_MS) -> genai.Client:
     if not settings.GEMINI_API_KEY.strip():
         raise GeminiClientError(
             status_code=503,
@@ -34,7 +35,7 @@ def _get_client() -> genai.Client:
         )
     return genai.Client(
         api_key=settings.GEMINI_API_KEY.strip(),
-        http_options=types.HttpOptions(timeout=REQUEST_TIMEOUT_MS),
+        http_options=types.HttpOptions(timeout=timeout_ms),
     )
 
 
@@ -77,9 +78,11 @@ def _generate_with_retry(
     contents: list[types.Content] | str,
     config: types.GenerateContentConfig,
     op_name: str,
+    timeout_ms: int = REQUEST_TIMEOUT_MS,
+    retry_delay_s: float | None = None,
 ) -> str:
     """Call Gemini generate_content with one retry on 429/transient errors."""
-    client = _get_client()
+    client = _get_client(timeout_ms=timeout_ms)
     last_exc: Exception | None = None
 
     for attempt in range(2):
@@ -114,7 +117,8 @@ def _generate_with_retry(
             last_exc = exc
             logger.warning("Gemini %s APIError attempt %d: code=%s", op_name, attempt + 1, exc.code)
             if attempt == 0 and _is_transient_error(exc):
-                time.sleep(2.0 if _is_rate_limit_error(exc) else 1.5)
+                delay = retry_delay_s if retry_delay_s is not None else (2.0 if _is_rate_limit_error(exc) else 1.5)
+                time.sleep(delay)
                 continue
             if _is_rate_limit_error(exc):
                 raise GeminiClientError(
@@ -133,7 +137,7 @@ def _generate_with_retry(
                 "Gemini %s transient error attempt %d: %s", op_name, attempt + 1, type(exc).__name__
             )
             if attempt == 0:
-                time.sleep(1.5)
+                time.sleep(retry_delay_s if retry_delay_s is not None else 1.5)
                 continue
             raise GeminiClientError(
                 status_code=503,
@@ -146,6 +150,30 @@ def _generate_with_retry(
         code="ai_unavailable",
         detail="AI service failed after retry",
     ) from last_exc
+
+
+def generate_opening_message(system_prompt: str, opening_instruction: str) -> str:
+    """Generate an in-character opening line with a short 8s timeout and at most one retry."""
+    model_name = settings.GEMINI_MODEL.strip()
+    if not model_name:
+        raise GeminiClientError(
+            status_code=503,
+            code="ai_unavailable",
+            detail="GEMINI_MODEL is not configured on the server",
+        )
+
+    config = types.GenerateContentConfig(
+        system_instruction=system_prompt,
+        temperature=0.8,
+    )
+    return _generate_with_retry(
+        model_name=model_name,
+        contents=opening_instruction,
+        config=config,
+        op_name="opening_message",
+        timeout_ms=OPENING_TIMEOUT_MS,
+        retry_delay_s=0.5,
+    )
 
 
 def chat_reply(

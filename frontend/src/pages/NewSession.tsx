@@ -1,21 +1,26 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { createSession, getErrorTranslationKey, type SessionLanguage } from '../api/client'
+import {
+  createSession,
+  getErrorTranslationKey,
+  getTraits,
+  type SessionLanguage,
+  type TraitCategoryDto,
+  type TraitOptionDto,
+  type TraitsResponseDto,
+} from '../api/client'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 import ProfileSlip from '../components/ProfileSlip'
 import ThemeToggle from '../components/ThemeToggle'
 import TraitBranch from '../components/TraitBranch'
 import { buildProfileSentence } from '../lib/profile'
 import {
-  CATEGORIES,
-  TRAITS_BY_ID,
   blockReason,
   isComplete,
   sanitiseSelection,
   type BlockReason,
   type CategoryId,
-  type Trait,
 } from '../lib/traits'
 
 type Notice = { branch: CategoryId; text: string }
@@ -25,16 +30,41 @@ export default function NewSession() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
 
-  // A retry arrives with the previous topic and traits in the URL.
+  const locale = i18n.resolvedLanguage ?? 'en'
+  const language: SessionLanguage = locale === 'es' || locale === 'hi' ? locale : 'en'
+
+  // A retry arrives with the previous topic and optional traits in the URL.
   const [topic, setTopic] = useState(() => searchParams.get('topic') ?? '')
   const [selected, setSelected] = useState<string[]>(() => {
     const raw = searchParams.get('traits')
-    return raw ? sanitiseSelection(raw.split(',')) : []
+    return raw ? raw.split(',').filter(Boolean) : []
   })
+  const [traitsData, setTraitsData] = useState<TraitsResponseDto | null>(null)
+  const [traitsLoading, setTraitsLoading] = useState(true)
+  const [traitsErrorKey, setTraitsErrorKey] = useState<string | null>(null)
+
   const [notice, setNotice] = useState<Notice | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const titleRef = useRef<HTMLTextAreaElement>(null)
+
+  const loadTraits = useCallback(async (lang: SessionLanguage) => {
+    setTraitsLoading(true)
+    setTraitsErrorKey(null)
+    try {
+      const data = await getTraits(lang)
+      setTraitsData(data)
+      setSelected((current) => sanitiseSelection(current, data.categories, data.max_total))
+    } catch (error) {
+      setTraitsErrorKey(getErrorTranslationKey(error))
+    } finally {
+      setTraitsLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void loadTraits(language)
+  }, [language, loadTraits])
 
   // The title is a poster headline: it wraps and grows instead of scrolling.
   useEffect(() => {
@@ -44,42 +74,54 @@ export default function NewSession() {
     title.style.height = `${title.scrollHeight}px`
   }, [topic])
 
-  const locale = i18n.resolvedLanguage ?? 'en'
+  const optionLabels = useMemo(() => {
+    const map = new Map<string, string>()
+    if (!traitsData) return map
+    for (const cat of traitsData.categories) {
+      for (const opt of cat.options) {
+        map.set(opt.id, opt.label)
+      }
+    }
+    return map
+  }, [traitsData])
+
   const sentence = useMemo(
     () => buildProfileSentence(selected, t, locale),
     [selected, t, locale],
   )
-  const ready = isComplete(selected) && topic.trim().length >= 2
+  const ready =
+    traitsData !== null &&
+    isComplete(selected, traitsData.categories) &&
+    topic.trim().length >= 2
 
   function explain(reason: BlockReason): string {
     if (reason.kind === 'conflict') {
-      const other = TRAITS_BY_ID.get(reason.withTraitId)
-      return t('reason.conflict', { name: other ? t(other.labelKey) : '' })
+      const otherLabel = optionLabels.get(reason.withTraitId) ?? ''
+      return t('reason.conflict', { name: otherLabel })
     }
     return reason.kind === 'category' ? t('reason.category') : t('reason.total')
   }
 
-  function toggle(trait: Trait) {
-    if (selected.includes(trait.id)) {
-      setSelected((current) => current.filter((id) => id !== trait.id))
+  function toggle(option: TraitOptionDto, category: TraitCategoryDto) {
+    if (!traitsData) return
+
+    if (selected.includes(option.id)) {
+      setSelected((current) => current.filter((id) => id !== option.id))
       setNotice(null)
       return
     }
 
-    const reason = blockReason(trait, selected)
+    const reason = blockReason(option, category, selected, traitsData.max_total)
     if (reason) {
-      setNotice({ branch: trait.category, text: explain(reason) })
+      setNotice({ branch: category.id, text: explain(reason) })
       return
     }
 
-    const category = CATEGORIES.find((entry) => entry.id === trait.category)!
+    const categoryIds = new Set(category.options.map((o) => o.id))
     setSelected((current) =>
       category.max === 1
-        ? [
-            ...current.filter((id) => TRAITS_BY_ID.get(id)?.category !== category.id),
-            trait.id,
-          ]
-        : [...current, trait.id],
+        ? [...current.filter((id) => !categoryIds.has(id)), option.id]
+        : [...current, option.id],
     )
     setNotice(null)
   }
@@ -88,8 +130,6 @@ export default function NewSession() {
     if (!ready || submitting) return
     setSubmitting(true)
     setSubmitError(null)
-    const language: SessionLanguage =
-      locale === 'es' || locale === 'hi' ? locale : 'en'
     try {
       const session = await createSession({
         topic_title: topic.trim(),
@@ -151,21 +191,41 @@ export default function NewSession() {
         </header>
 
         <div className="relative mt-4">
-          <span
-            aria-hidden="true"
-            className="spine-line absolute bottom-0 left-[21px] top-2 w-[2px] rounded-full bg-spine sm:left-[21px]"
-          />
-          <div className="space-y-4">
-            {CATEGORIES.map((category) => (
-              <TraitBranch
-                key={category.id}
-                category={category}
-                selected={selected}
-                notice={notice?.branch === category.id ? notice.text : null}
-                onToggle={toggle}
+          {traitsLoading && !traitsData ? (
+            <p className="py-6 font-serif text-[14px] italic text-[color:var(--ink-muted)]">
+              {t('builder.loading')}
+            </p>
+          ) : traitsErrorKey && !traitsData ? (
+            <div className="py-6">
+              <p className="text-[14px] text-[color:var(--alert)]">{t(traitsErrorKey)}</p>
+              <button
+                type="button"
+                onClick={() => void loadTraits(language)}
+                className="mt-3 inline-flex min-h-[44px] items-center border border-ink px-4 text-[13.5px] font-semibold text-ink"
+              >
+                {t('chat.retry')}
+              </button>
+            </div>
+          ) : traitsData ? (
+            <>
+              <span
+                aria-hidden="true"
+                className="spine-line absolute bottom-0 left-[21px] top-2 w-[2px] rounded-full bg-spine sm:left-[21px]"
               />
-            ))}
-          </div>
+              <div className="space-y-4">
+                {traitsData.categories.map((category) => (
+                  <TraitBranch
+                    key={category.id}
+                    category={category}
+                    selected={selected}
+                    maxTotal={traitsData.max_total}
+                    notice={notice?.branch === category.id ? notice.text : null}
+                    onToggle={toggle}
+                  />
+                ))}
+              </div>
+            </>
+          ) : null}
         </div>
 
         <div className="sticky bottom-0 mt-auto pb-[env(safe-area-inset-bottom)] pt-6">

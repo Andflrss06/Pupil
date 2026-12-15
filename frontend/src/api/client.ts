@@ -4,6 +4,26 @@ const API_BASE_URL = (import.meta.env.VITE_API_URL as string | undefined)?.repla
 
 export type SessionLanguage = 'en' | 'es' | 'hi'
 
+export interface TraitOptionDto {
+  id: string
+  label: string
+  conflicts: string[]
+  featured: boolean
+}
+
+export interface TraitCategoryDto {
+  id: 'age_level' | 'interest' | 'accessibility' | 'personality'
+  label: string
+  min: number
+  max: number
+  options: TraitOptionDto[]
+}
+
+export interface TraitsResponseDto {
+  categories: TraitCategoryDto[]
+  max_total: number
+}
+
 export interface SessionCreateRequest {
   topic_title: string
   source_text: string | null
@@ -124,6 +144,10 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
 
   return (await response.json()) as T
+}
+
+export function getTraits(lang: SessionLanguage): Promise<TraitsResponseDto> {
+  return request<TraitsResponseDto>(`/api/traits?lang=${encodeURIComponent(lang)}`)
 }
 
 export function createSession(body: SessionCreateRequest): Promise<SessionCreateResponse> {
