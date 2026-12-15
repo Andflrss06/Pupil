@@ -1,4 +1,7 @@
-from pydantic import BaseModel
+from datetime import datetime
+from uuid import UUID
+
+from pydantic import BaseModel, Field
 
 
 class TraitOptionOut(BaseModel):
@@ -24,3 +27,46 @@ class TraitsResponse(BaseModel):
 
     categories: list[TraitCategoryOut]
     max_total: int
+
+
+class SessionCreate(BaseModel):
+    """Request body for POST /api/sessions."""
+
+    topic_title: str = Field(min_length=2, max_length=120)
+    source_text: str | None = None
+    language: str = "en"
+    trait_ids: list[str]
+
+
+class SessionCreateOut(BaseModel):
+    """Response body for POST /api/sessions."""
+
+    id: UUID
+    device_id: UUID
+    topic_title: str
+    source_text: str | None
+    source_kind: str
+    language: str
+    trait_ids: list[str]
+    status: str
+    turn_count: int
+    created_at: datetime
+    finished_at: datetime | None
+    first_message: str
+
+
+class MessageCreate(BaseModel):
+    """Request body for POST /api/sessions/{id}/messages."""
+
+    content: str = Field(min_length=1)
+
+
+class MessageReplyOut(BaseModel):
+    """Response body for POST /api/sessions/{id}/messages (the student's reply)."""
+
+    id: UUID
+    session_id: UUID
+    role: str
+    content: str
+    created_at: datetime
+    turn_count: int

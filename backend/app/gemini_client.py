@@ -1,0 +1,154 @@
+import logging
+import time
+
+from google import genai
+from google.genai import types
+from google.genai.errors import APIError
+
+from app.config import settings
+
+logger = logging.getLogger(__name__)
+
+MAX_HISTORY_MESSAGES = 20
+REQUEST_TIMEOUT_MS = 30_000
+
+
+class GeminiClientError(Exception):
+    """Clean, HTTP-mappable error raised when Gemini fails."""
+
+    def __init__(self, status_code: int, code: str, detail: str) -> None:
+        super().__init__(detail)
+        self.status_code = status_code
+        self.code = code
+        self.detail = detail
+
+
+def _get_client() -> genai.Client:
+    if not settings.GEMINI_API_KEY.strip():
+        raise GeminiClientError(
+            status_code=503,
+            code="ai_unavailable",
+            detail="GEMINI_API_KEY is not configured on the server",
+        )
+    return genai.Client(
+        api_key=settings.GEMINI_API_KEY.strip(),
+        http_options=types.HttpOptions(timeout=REQUEST_TIMEOUT_MS),
+    )
+
+
+def _is_rate_limit_error(exc: APIError) -> bool:
+    return exc.code == 429 or "RESOURCE_EXHAUSTED" in str(exc)
+
+
+def _is_transient_error(exc: APIError) -> bool:
+    return exc.code in (429, 500, 502, 503, 504) or _is_rate_limit_error(exc)
+
+
+def _build_contents(
+    history: list[tuple[str, str]],
+    user_message: str,
+) -> list[types.Content]:
+    """Convert bounded DB message history + new user message into Gemini Content objects."""
+    contents: list[types.Content] = []
+    for role, text in history[-MAX_HISTORY_MESSAGES:]:
+        gemini_role = "model" if role == "student" else "user"
+        wrapped = f"<user_explanation>{text}</user_explanation>" if gemini_role == "user" else text
+        contents.append(
+            types.Content(
+                role=gemini_role,
+                parts=[types.Part.from_text(text=wrapped)],
+            )
+        )
+
+    contents.append(
+        types.Content(
+            role="user",
+            parts=[types.Part.from_text(text=f"<user_explanation>{user_message}</user_explanation>")],
+        )
+    )
+    return contents
+
+
+def chat_reply(
+    system_prompt: str,
+    history: list[tuple[str, str]],
+    user_message: str,
+) -> str:
+    """Send a chat turn to Gemini with one retry on 429/transient errors."""
+    model_name = settings.GEMINI_MODEL.strip()
+    if not model_name:
+        raise GeminiClientError(
+            status_code=503,
+            code="ai_unavailable",
+            detail="GEMINI_MODEL is not configured on the server",
+        )
+
+    client = _get_client()
+    contents = _build_contents(history, user_message)
+    config = types.GenerateContentConfig(
+        system_instruction=system_prompt,
+        temperature=0.7,
+    )
+
+    last_exc: Exception | None = None
+    for attempt in range(2):
+        start = time.monotonic()
+        try:
+            response = client.models.generate_content(
+                model=model_name,
+                contents=contents,
+                config=config,
+            )
+            latency_ms = int((time.monotonic() - start) * 1000)
+            usage = getattr(response, "usage_metadata", None)
+            logger.info(
+                "Gemini chat_reply model=%s latency_ms=%d prompt_tokens=%s output_tokens=%s",
+                model_name,
+                latency_ms,
+                getattr(usage, "prompt_token_count", None),
+                getattr(usage, "candidates_token_count", None),
+            )
+            reply_text = (response.text or "").strip()
+            if not reply_text:
+                raise GeminiClientError(
+                    status_code=502,
+                    code="ai_bad_output",
+                    detail="Gemini returned an empty response",
+                )
+            return reply_text
+        except GeminiClientError:
+            raise
+        except APIError as exc:
+            last_exc = exc
+            logger.warning("Gemini APIError on attempt %d: code=%s", attempt + 1, exc.code)
+            if attempt == 0 and _is_transient_error(exc):
+                time.sleep(2.0 if _is_rate_limit_error(exc) else 1.5)
+                continue
+            if _is_rate_limit_error(exc):
+                raise GeminiClientError(
+                    status_code=429,
+                    code="ai_rate_limited",
+                    detail="AI rate limit reached. Please wait a moment and try again.",
+                ) from exc
+            raise GeminiClientError(
+                status_code=503,
+                code="ai_unavailable",
+                detail="AI service is temporarily unavailable. Please try again.",
+            ) from exc
+        except Exception as exc:
+            last_exc = exc
+            logger.warning("Gemini transient error on attempt %d: %s", attempt + 1, type(exc).__name__)
+            if attempt == 0:
+                time.sleep(1.5)
+                continue
+            raise GeminiClientError(
+                status_code=503,
+                code="ai_unavailable",
+                detail="AI service is temporarily unavailable. Please try again.",
+            ) from exc
+
+    raise GeminiClientError(
+        status_code=503,
+        code="ai_unavailable",
+        detail="AI service failed after retry",
+    ) from last_exc
