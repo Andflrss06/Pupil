@@ -11,6 +11,9 @@ engine = create_engine(settings.DATABASE_URL, echo=False, pool_pre_ping=True)
 
 def create_db_and_tables() -> None:
     """Create any missing database tables registered in SQLModel metadata."""
+    # Import models here so SQLModel registers all table definitions before create_all.
+    import app.models  # noqa: F401
+
     SQLModel.metadata.create_all(engine)
 
 
