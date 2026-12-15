@@ -1,0 +1,174 @@
+import { getDeviceId } from '../lib/device'
+
+const API_BASE_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/+$/, '') || 'http://localhost:8000'
+
+export type SessionLanguage = 'en' | 'es' | 'hi'
+
+export interface SessionCreateRequest {
+  topic_title: string
+  source_text: string | null
+  language: SessionLanguage
+  trait_ids: string[]
+}
+
+export interface SessionCreateResponse {
+  id: string
+  device_id: string
+  topic_title: string
+  source_text: string | null
+  source_kind: string
+  language: SessionLanguage
+  trait_ids: string[]
+  status: 'active' | 'finished'
+  turn_count: number
+  created_at: string
+  finished_at: string | null
+  first_message: string
+}
+
+export interface ChatMessage {
+  id: string
+  session_id: string
+  role: 'user' | 'student'
+  content: string
+  created_at: string
+}
+
+export interface MessageReplyResponse extends ChatMessage {
+  turn_count: number
+}
+
+export interface Evaluation {
+  id: string
+  session_id: string
+  score_total: number
+  score_clarity: number
+  score_accuracy: number
+  score_analogies: number
+  score_adaptation: number
+  strengths: string[]
+  gaps: string[]
+  summary: string
+  suggested_next: string | null
+  created_at: string
+}
+
+export interface SessionDetailResponse {
+  id: string
+  device_id: string
+  topic_title: string
+  source_text: string | null
+  source_kind: string
+  language: SessionLanguage
+  trait_ids: string[]
+  status: 'active' | 'finished'
+  turn_count: number
+  created_at: string
+  finished_at: string | null
+  messages: ChatMessage[]
+  evaluation: Evaluation | null
+}
+
+export class ApiError extends Error {
+  readonly status: number
+  readonly code: string
+  readonly detail: string
+
+  constructor(status: number, code: string, detail: string) {
+    super(detail)
+    this.name = 'ApiError'
+    this.status = status
+    this.code = code
+    this.detail = detail
+  }
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers)
+  headers.set('X-Device-Id', getDeviceId())
+  if (init.body && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json')
+  }
+
+  let response: Response
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...init,
+      headers,
+    })
+  } catch {
+    throw new ApiError(0, 'network_error', 'Network error')
+  }
+
+  if (!response.ok) {
+    let code = 'unknown_error'
+    let detail = response.statusText || 'Request failed'
+    try {
+      const data = (await response.json()) as { detail?: unknown; code?: unknown }
+      if (typeof data.code === 'string' && data.code) {
+        code = data.code
+      } else if (response.status === 429) {
+        code = 'ai_rate_limited'
+      } else if (response.status === 404 || response.status === 403) {
+        code = 'session_not_found'
+      }
+      if (typeof data.detail === 'string') {
+        detail = data.detail
+      }
+    } catch {
+      if (response.status === 404 || response.status === 403) {
+        code = 'session_not_found'
+      }
+    }
+    throw new ApiError(response.status, code, detail)
+  }
+
+  return (await response.json()) as T
+}
+
+export function createSession(body: SessionCreateRequest): Promise<SessionCreateResponse> {
+  return request<SessionCreateResponse>('/api/sessions', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  })
+}
+
+export function getSession(sessionId: string): Promise<SessionDetailResponse> {
+  return request<SessionDetailResponse>(`/api/sessions/${encodeURIComponent(sessionId)}`)
+}
+
+export function sendMessage(sessionId: string, content: string): Promise<MessageReplyResponse> {
+  return request<MessageReplyResponse>(`/api/sessions/${encodeURIComponent(sessionId)}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ content }),
+  })
+}
+
+export function finishSession(sessionId: string): Promise<Evaluation> {
+  return request<Evaluation>(`/api/sessions/${encodeURIComponent(sessionId)}/finish`, {
+    method: 'POST',
+  })
+}
+
+/** Map backend error codes and network failures to i18n keys under `errors.*`. */
+export function getErrorTranslationKey(error: unknown): string {
+  if (error instanceof ApiError) {
+    switch (error.code) {
+      case 'too_few_turns':
+        return 'errors.too_few_turns'
+      case 'ai_rate_limited':
+        return 'errors.ai_rate_limited'
+      case 'ai_unavailable':
+        return 'errors.ai_unavailable'
+      case 'ai_bad_output':
+        return 'errors.ai_bad_output'
+      case 'network_error':
+        return 'errors.network'
+      case 'session_not_found':
+        return 'errors.session_not_found'
+      default:
+        return 'errors.generic'
+    }
+  }
+  return 'errors.network'
+}

@@ -9,6 +9,7 @@
     "traitsUsed": "{{count}} of 5 traits",
     "sayBack": "Say it back",
     "start": "Begin explaining",
+    "starting": "Starting session...",
     "startHint": "Name the topic and pick who's listening to start.",
     "profileEmpty": "Nobody yet.",
     "profileEmptyHint": "Pick traits and the student appears here."
@@ -69,5 +70,55 @@
     "title": "Pupil",
     "body": "Explain a topic to a student who does not know it yet.",
     "start": "Start a session"
+  },
+  "chat": {
+    "roleYou": "You",
+    "roleStudent": "Student",
+    "failedToSend": "Could not send",
+    "retry": "Retry",
+    "typing": "Thinking...",
+    "inputLabel": "Your explanation",
+    "inputPlaceholder": "Explain it in your own words... (Enter to send, Shift+Enter for new line)",
+    "charCount": "{{count}} / {{max}}",
+    "send": "Send",
+    "loading": "Opening your notebook...",
+    "notFoundTitle": "Session not found",
+    "notFoundBody": "This session does not exist or belongs to a different device.",
+    "loadErrorTitle": "Could not load session",
+    "backHome": "Back home",
+    "alreadyFinished": "This session is already finished.",
+    "viewResult": "View feedback",
+    "finish": "Finish and get feedback",
+    "finishing": "Evaluating your explanation...",
+    "finishHint": "Send at least {{remaining}} more explanation(s) to unlock feedback."
+  },
+  "result": {
+    "title": "Feedback",
+    "loading": "Loading your feedback...",
+    "loadErrorTitle": "Could not load feedback",
+    "totalScore": "Overall score",
+    "scoreAnnouncement": "Overall score: {{score}} out of 100.",
+    "scoreAccuracy": "Accuracy",
+    "scoreClarity": "Clarity",
+    "scoreAnalogies": "Analogies & examples",
+    "scoreAdaptation": "Fit to student",
+    "summary": "Summary",
+    "strengths": "What worked well",
+    "noStrengths": "Keep going — explain a little more next time to build on your strengths.",
+    "gaps": "Knowledge gaps",
+    "noGaps": "No major gaps spotted in this session.",
+    "suggestedNext": "What to review next",
+    "tryAgainDifferent": "Try again with a different student",
+    "backHome": "Back home",
+    "reviewChat": "Review conversation"
+  },
+  "errors": {
+    "too_few_turns": "Send at least 2 explanations before finishing.",
+    "ai_rate_limited": "Too many requests right now. Please wait a few seconds and try again.",
+    "ai_unavailable": "The AI student is temporarily unavailable. Please try again in a moment.",
+    "ai_bad_output": "The AI returned an unexpected response. Please try again.",
+    "network": "Connection problem. Check your internet and try again.",
+    "session_not_found": "This session could not be found.",
+    "generic": "Something went wrong. Please try again."
   }
 }

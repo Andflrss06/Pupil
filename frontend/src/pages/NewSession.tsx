@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { createSession, getErrorTranslationKey, type SessionLanguage } from '../api/client'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 import ProfileSlip from '../components/ProfileSlip'
 import ThemeToggle from '../components/ThemeToggle'
@@ -31,6 +32,8 @@ export default function NewSession() {
     return raw ? sanitiseSelection(raw.split(',')) : []
   })
   const [notice, setNotice] = useState<Notice | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
   const titleRef = useRef<HTMLTextAreaElement>(null)
 
   // The title is a poster headline: it wraps and grows instead of scrolling.
@@ -81,10 +84,24 @@ export default function NewSession() {
     setNotice(null)
   }
 
-  function start() {
-    navigate('/chat', {
-      state: { topic: topic.trim(), traits: selected, sentence: sentence?.text ?? null },
-    })
+  async function start() {
+    if (!ready || submitting) return
+    setSubmitting(true)
+    setSubmitError(null)
+    const language: SessionLanguage =
+      locale === 'es' || locale === 'hi' ? locale : 'en'
+    try {
+      const session = await createSession({
+        topic_title: topic.trim(),
+        source_text: null,
+        language,
+        trait_ids: selected,
+      })
+      navigate(`/chat/${session.id}`)
+    } catch (error) {
+      setSubmitError(t(getErrorTranslationKey(error)))
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -162,10 +179,10 @@ export default function NewSession() {
             <button
               type="button"
               onClick={start}
-              disabled={!ready}
+              disabled={!ready || submitting}
               className="start-button mt-3.5"
             >
-              <span>{t('new.start')}</span>
+              <span>{submitting ? t('new.starting') : t('new.start')}</span>
               <svg
                 aria-hidden="true"
                 width="22"
@@ -186,9 +203,11 @@ export default function NewSession() {
 
             <p
               aria-live="polite"
-              className="mt-2 min-h-[1.1rem] text-center text-[11.5px] leading-tight text-[color:var(--ink-muted)]"
+              className={`mt-2 min-h-[1.1rem] text-center text-[11.5px] leading-tight ${
+                submitError ? 'text-[color:var(--alert)]' : 'text-[color:var(--ink-muted)]'
+              }`}
             >
-              {ready ? '' : t('new.startHint')}
+              {submitError ?? (ready ? '' : t('new.startHint'))}
             </p>
           </div>
         </div>
