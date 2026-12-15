@@ -7,7 +7,7 @@ colors:
   ink: "#1A1A18"
   ink-muted: "#5F5E58"
   ink-faint: "#6B6A63"
-  spine-green: "#3E7C59"
+  spine: "#1A1A18"
   highlighter: "#E8C63C"
   refusal-rust: "#B0402F"
   rule: "rgba(26, 26, 24, 0.16)"
@@ -86,7 +86,7 @@ components:
     rounded: "{rounded.tape}"
     padding: "10px 12px 14px"
   branch-label:
-    textColor: "{colors.spine-green}"
+    textColor: "{colors.ink}"
     typography: "{typography.label}"
   refusal-note:
     textColor: "{colors.refusal-rust}"
@@ -106,7 +106,7 @@ The world is built from materials that behave like stationery: a fine paper grai
 The tone is a good notebook and a sharp friend. Copy is direct, lowercase where the poster would be, and never cheerleading. The only celebratory gesture is the highlighter, and it only appears where the student has chosen something.
 
 **Key Characteristics:**
-- One continuous green spine; branches hang from it, not from cards.
+- One continuous black spine; branches hang from it, not from cards.
 - Selection is a highlighter swipe at 62%, never a pill, chip or border.
 - A live sentence at the foot is the emotional payoff, not a summary field.
 - Refusals are written in rust ink beside the word, not hidden in a tooltip.
@@ -114,11 +114,11 @@ The tone is a good notebook and a sharp friend. Copy is direct, lowercase where 
 
 ## Colors
 
-A warm paper field, near-black ink, one green structural line, one yellow mark, and rust reserved for refused choices.
+A warm paper field, near-black ink, one black structural line, one yellow mark, and rust reserved for refused choices.
 
 ### Primary
 
-- **Spine Green** (#3E7C59): the single vertical spine, its nodes, branch labels, and the labels on the slip. It is the poster's structure, never a decorative stripe on a box.
+- **Spine Ink** (#1A1A18): the single vertical spine and its nodes, drawn in the same black as the type. It is the poster's structure, never a decorative stripe on a box.
 
 ### Neutral
 
@@ -139,6 +139,10 @@ A warm paper field, near-black ink, one green structural line, one yellow mark, 
 **The One Mark Rule.** Highlighter is the only selection state. If a choice needs a new colour, border or shape to be visible, the composition is wrong.
 
 **The Rust Is A Refusal Rule.** Rust means the student cannot choose this and the poster is telling them why. Counts, limits and hints stay muted ink.
+
+### Dark mode
+
+The night sheet is the same poster under a desk lamp, not an "AI dark theme": warm near-black ground (#14130F), warm paper-white ink (#F2EEE1), an ink-white spine (#F2EEE1), rust lifted to (#E07A63), and the highlighter dropped to 34% so it still reads as ink on a dark page. Paper grain inverts to light flecks. The theme is a class on `<html>` (`dark`), stored in `localStorage` under `pupil.theme`, and defaults to the reader's `prefers-color-scheme`; an inline script in `index.html` applies it before paint so night mode never flashes light paper. All other tokens keep their roles.
 
 ## Typography
 
@@ -182,7 +186,7 @@ Almost nothing is rounded. Leaves are bare words, buttons are rectangles, the sl
 
 **Poster leaf.** A 44px-tall bare word button with a 6px horizontal pad. Hover adds a thin ink underline. Selected leaves get the 62% highlighter swipe, which extends 2px left and 6px right of the word, sits 1.15em tall, and draws in over 260ms. Blocked leaves are muted, struck through, still focusable, and explain themselves when activated.
 
-**Branch.** A green node on the spine, a 9.5px tracked-caps label, an optional quiet limit at the right, and a wrapped run of leaves. There is no rule under a branch heading; the spine is the only line.
+**Branch.** A black node on the spine, a 9.5px tracked-caps label in ink, an optional quiet limit at the right, and a wrapped run of leaves. There is no rule under a branch heading; the spine is the only line.
 
 **Refusal note.** Appears under the branch in Tiro italic rust at 12.5px, announced politely. It names the conflicting trait ("clashes with curious") rather than saying "invalid".
 
@@ -191,6 +195,8 @@ Almost nothing is rounded. Leaves are bare words, buttons are rectangles, the sl
 **Start button.** Full width, minimum 52px, ink fill, paper text, arrow at the right. Disabled, it is the same solid shape at 40% presence, with a plain-language hint below it; never a dashed outline.
 
 **Language switcher.** Three 44px targets in the masthead row, current language in ink with a 2px underline, the others in ink-faint. It wraps below the masthead at narrow widths and never clips.
+
+**Theme toggle.** A 44px target at the left of the masthead, where the old "Pupil" stamp sat: a line-drawn crescent moon in muted ink when the sheet is light, a sun when it is dark. Hover lifts it to full ink; the label reads "Switch to dark mode" / "Switch to light mode" in the active language.
 
 ## Do's and Don'ts
 

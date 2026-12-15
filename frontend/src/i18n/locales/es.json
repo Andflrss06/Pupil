@@ -61,6 +61,10 @@
     "es": "Español",
     "hi": "हिन्दी"
   },
+  "theme": {
+    "toDark": "Cambiar a modo oscuro",
+    "toLight": "Cambiar a modo claro"
+  },
   "home": {
     "title": "Pupil",
     "body": "Explica un tema a un estudiante que todavía no lo sabe.",

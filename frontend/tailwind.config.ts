@@ -15,7 +15,7 @@ export default {
         alert: 'var(--alert)',
       },
       fontFamily: {
-        sans: ['Mukta', 'system-ui', 'sans-serif'],
+        sans: ['Inter', 'system-ui', 'sans-serif'],
         serif: ['"Tiro Devanagari Hindi"', 'Georgia', 'serif'],
       },
       maxWidth: {
