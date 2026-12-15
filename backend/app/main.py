@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from app.config import settings
 from app.db import create_db_and_tables
 from app.gemini_client import GeminiClientError
-from app.routers import health, sessions, traits
+from app.routers import health, progress, sessions, traits
 
 
 @asynccontextmanager
@@ -44,3 +44,4 @@ async def gemini_error_handler(_request: Request, exc: GeminiClientError) -> JSO
 app.include_router(health.router)
 app.include_router(traits.router)
 app.include_router(sessions.router)
+app.include_router(progress.router)

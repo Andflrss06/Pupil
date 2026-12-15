@@ -145,3 +145,37 @@ class SessionDetailOut(BaseModel):
     finished_at: datetime | None
     messages: list[MessageOut]
     evaluation: EvaluationOut | None = None
+
+
+class ScoreOverTimeItem(BaseModel):
+    """Single data point in GET /api/progress score_over_time."""
+
+    date: str
+    score: int
+    topic: str
+
+
+class RecurringGapItem(BaseModel):
+    """Aggregated knowledge gap count in GET /api/progress."""
+
+    gap: str
+    count: int
+
+
+class WeakTopicItem(BaseModel):
+    """Topic average score in GET /api/progress weak_topics."""
+
+    topic: str
+    avg_score: int
+
+
+class ProgressResponse(BaseModel):
+    """Response shape for GET /api/progress (CONTEXT.md section 7)."""
+
+    sessions_count: int
+    average_score: int
+    score_over_time: list[ScoreOverTimeItem]
+    recurring_gaps: list[RecurringGapItem]
+    score_by_trait_category: dict[str, dict[str, int]]
+    weak_topics: list[WeakTopicItem]
+    open_exam_errors: int
