@@ -152,7 +152,7 @@ Mukta's humanist forms hold Latin and Devanagari at the same rhythm, so the post
 
 ### Hierarchy
 
-- **Wordmark** (700, 40px, 1, -0.035em; 48px from 640px): the landing page's "Pupil" set directly under the eye.
+- **Wordmark** (700, 40px, 1, -0.035em; 48px from 640px): the landing page's lowercase "pupil" set directly under the eye.
 - **Display** (700, 32px, 1.05, -0.025em; 40px from 640px): the topic as a wrapping headline. It grows with its content instead of scrolling sideways.
 - **Title** (700, 15.5px/600 action): the primary button label and the strongest control voice.
 - **Body** (400, 15px, 1.25; 16px from 640px): trait leaves, with 44px rows so the words are comfortable to tap.
@@ -177,6 +177,7 @@ The world is flat paper with three lifted pieces: the sheet, the taped slip, and
 - **Sheet lift:** `0 2px 4px rgba(26, 26, 24, 0.10), 0 16px 36px rgba(26, 26, 24, 0.16)` under the sheet, which carries a 1px rule edge all around so it reads as a piece of paper taped to a wall.
 - **Slip lift:** `1px 2px 6px rgba(26, 26, 24, 0.09)` under the raised slip.
 - **Tape lift:** `0 1px 2px rgba(0, 0, 0, 0.06)` on the page tape; `0 1px 1px rgba(26, 26, 24, 0.05)` on the slip tape.
+- **Eye lift:** the landing eye casts a soft ink shadow (`--shadow-eye`, blurred 4.2px in the drawing's units) that leans away from the pointer, up to 6px horizontally and 4.5px vertically. At night the same layer becomes a faint paper glow centred on the eye (`--eye-shadow-shift` drops to 0). It collapses with the blink and rests under reduced motion.
 - **Paper grain:** an inline SVG fractal-noise tile at 13% opacity over a 55% layer, multiplied by the ground; it never sits above interactive text.
 - **Focus:** a 2px ink outline with 3px offset; the browser default ring is replaced everywhere.
 
@@ -186,7 +187,7 @@ Almost nothing is rounded. Leaves are bare words, buttons are rectangles, the sl
 
 ## Components
 
-**Landing mark.** The drawn eye sits centred above the wordmark (152–200px wide). It is line art in `currentColor`, so it is ink on paper and paper on ink. The pupil follows a mouse or pen across the page (up to 9px horizontally, 6.5px vertically, in the drawing's own units) and the lids blink on a 2.6–6s beat. Touch pointers do not drag the pupil, and `prefers-reduced-motion` stops both motions while leaving the eye looking straight ahead. The eye is the brand mark, not the student: the live sentence remains the student's presence.
+**Landing mark.** The drawn eye sits centred above the lowercase wordmark (152–200px wide). It is line art in `currentColor`, so it is ink on paper and paper on ink. The pupil follows a mouse or pen across the page (up to 9px horizontally, 6.5px vertically, in the drawing's own units), the whole mark casts a soft shadow that leans away from the pointer by day and a faint centred glow by night, and the lids blink on a 2.6–6s beat. Touch pointers do not drag the pupil, and `prefers-reduced-motion` stops all three motions while leaving the eye looking straight ahead. The eye is the brand mark, not the student: the live sentence remains the student's presence.
 
 **Topic headline.** A borderless textarea that reads as the poster's title. It wraps, grows with the content, caps at 120 characters, and refuses newlines. Empty, it shows a muted question; filled, it is full ink. The 212px hand rule below it is the field's only chrome. Focus is the global 2px ink ring.
 
@@ -199,6 +200,8 @@ Almost nothing is rounded. Leaves are bare words, buttons are rectangles, the sl
 **Slip.** The taped payoff at the foot: raised paper, 1px rule under its label row, the live sentence in Tiro, and every trait echo swiped in highlighter. Its label row carries the count of traits used. Empty, it says "Nobody yet." in muted ink.
 
 **Start button.** Full width, minimum 52px, ink fill, paper text, arrow at the right. Disabled, it is the same solid shape at 40% presence, with a plain-language hint below it; never a dashed outline.
+
+**Start transition.** Starting a session slides the landing sheet up and off the page, then the builder's taped sheet rises from the foot of the screen into place. The outgoing sheet takes 360ms with an accelerating ease; the incoming sheet takes 460ms on `--ease-draw`. Modifier-clicks still open the builder in a new tab, and reduced motion skips straight to it.
 
 **Language switcher.** Three 44px targets in the masthead row, current language in ink with a 2px underline, the others in ink-faint. It wraps below the masthead at narrow widths and never clips.
 

@@ -210,10 +210,40 @@
   }
 }
 
+/* One sheet slides off the top; the next sheet slides up into place. */
+.home-sheet.is-leaving {
+  pointer-events: none;
+  animation: sheet-slide-out 360ms cubic-bezier(0.55, 0.06, 0.68, 0.19) both;
+}
+
+@keyframes sheet-slide-out {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-112vh);
+  }
+}
+
+.sheet-enter {
+  animation: sheet-slide-in 460ms var(--ease-draw) both;
+}
+
+@keyframes sheet-slide-in {
+  from {
+    transform: translateY(108vh);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .spine-line,
   .score-reveal,
-  .score-bar-fill {
+  .score-bar-fill,
+  .home-sheet,
+  .sheet-enter {
     animation: none;
   }
 
