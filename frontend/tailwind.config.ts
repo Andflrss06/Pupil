@@ -17,7 +17,7 @@ export default {
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
         serif: ['"Tiro Devanagari Hindi"', 'Georgia', 'serif'],
-        display: ['Aleo', 'Georgia', 'serif'],
+        display: ['Solway', 'Georgia', 'serif'],
       },
       maxWidth: {
         sheet: '38rem',
