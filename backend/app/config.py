@@ -20,6 +20,10 @@ class Settings(BaseSettings):
     MAX_USER_MESSAGE_CHARS: int = 2000
     MAX_SOURCE_TEXT_CHARS: int = 6000
     RATE_LIMIT_PER_MINUTE: int = 30
+    MAX_FILES_PER_SESSION: int = 5
+    MAX_FILE_MB: int = 15
+    MAX_MATERIAL_CHARS_PER_FILE: int = 30000
+    MAX_MATERIAL_CHARS_TOTAL: int = 60000
 
     @property
     def cors_origins_list(self) -> list[str]:

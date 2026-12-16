@@ -30,6 +30,35 @@ class TraitsResponse(BaseModel):
     max_total: int
 
 
+class MaterialUploadOut(BaseModel):
+    """Response body for POST /api/materials."""
+
+    id: UUID
+    filename: str
+    kind: str
+    status: str
+    char_count: int
+    error_code: str | None = None
+
+
+class SessionMaterialOut(BaseModel):
+    """Public material summary attached to a session (never exposes raw text)."""
+
+    id: UUID
+    filename: str
+    kind: str
+    used: bool
+
+
+class MaterialDigestLLMOut(BaseModel):
+    """Structured JSON digest returned by Gemini for topic-filtered study materials."""
+
+    relevant: bool
+    relevant_file_ids: list[str] = Field(default_factory=list)
+    key_concepts: list[str] = Field(default_factory=list)
+    notes: str = ""
+
+
 class SessionCreate(BaseModel):
     """Request body for POST /api/sessions."""
 
@@ -37,10 +66,11 @@ class SessionCreate(BaseModel):
     source_text: str | None = None
     language: str = "en"
     trait_ids: list[str]
+    material_ids: list[UUID] = Field(default_factory=list)
 
 
 class SessionCreateOut(BaseModel):
-    """Response body for POST /api/sessions."""
+    """Response body for POST /api/sessions and POST /api/sessions/{id}/restart."""
 
     id: UUID
     device_id: UUID
@@ -54,6 +84,8 @@ class SessionCreateOut(BaseModel):
     created_at: datetime
     finished_at: datetime | None
     first_message: str
+    materials: list[SessionMaterialOut] = Field(default_factory=list)
+    materials_ignored: int = 0
 
 
 class MessageCreate(BaseModel):
@@ -128,6 +160,7 @@ class SessionListItemOut(BaseModel):
     created_at: datetime
     finished_at: datetime | None
     score_total: int | None = None
+    materials_count: int = 0
 
 
 class SessionDetailOut(BaseModel):
@@ -146,6 +179,7 @@ class SessionDetailOut(BaseModel):
     finished_at: datetime | None
     messages: list[MessageOut]
     evaluation: EvaluationOut | None = None
+    materials: list[SessionMaterialOut] = Field(default_factory=list)
 
 
 class ScoreOverTimeItem(BaseModel):

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   ApiError,
@@ -20,6 +20,9 @@ export default function Chat() {
   const { sessionId } = useParams<{ sessionId: string }>()
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
+  const location = useLocation()
+  const initialIgnored = ((location.state as { materialsIgnored?: number } | null)?.materialsIgnored ?? 0)
+  const [showIgnoredNotice, setShowIgnoredNotice] = useState(initialIgnored > 0)
 
   const [session, setSession] = useState<SessionDetailResponse | null>(null)
   const [messages, setMessages] = useState<UiMessage[]>([])
@@ -228,6 +231,22 @@ export default function Chat() {
             <p className="mt-2.5 font-serif text-[14.5px] italic leading-relaxed text-[color:var(--ink-muted)]">
               {profileSentence.text}
             </p>
+          )}
+
+          {showIgnoredNotice && initialIgnored > 0 && (
+            <div
+              role="status"
+              className="mt-3 flex items-center justify-between gap-2 border border-[color:var(--rule)] bg-[color:var(--paper-raised)] px-3 py-2 text-[12.5px] text-[color:var(--ink-muted)]"
+            >
+              <span>{t('chat.materialsIgnored', { count: initialIgnored })}</span>
+              <button
+                type="button"
+                onClick={() => setShowIgnoredNotice(false)}
+                className="inline-flex min-h-[44px] shrink-0 items-center px-2 font-semibold text-ink underline decoration-1 underline-offset-4"
+              >
+                {t('chat.dismiss')}
+              </button>
+            </div>
           )}
         </header>
 

@@ -2,14 +2,17 @@
   "app": { "name": "Pupil" },
   "punctuation": { "fullStop": "." },
   "new": {
-    "builderPrompt": "Type your topic, then pick who's listening.",
-    "topicLabel": "Topic",
-    "topicPlaceholder": "What are you explaining?",
+    "backHome": "Back to home",
+    "classHeading": "Today's class is...",
+    "builderPrompt": "Pick who's listening below.",
+    "topicLabel": "Today's class topic",
+    "topicPlaceholder": "e.g. Photosynthesis, World War II...",
     "topicHint": "What you already covered in class.",
     "traitsUsed": "{{count}} of 5 traits",
     "sayBack": "Say it back",
     "start": "Begin explaining",
     "starting": "Starting session...",
+    "preparing": "Preparing your student...",
     "startHint": "Name the topic and pick who's listening to start.",
     "profileEmpty": "Nobody yet.",
     "profileEmptyHint": "Pick traits and the student appears here."
@@ -101,7 +104,36 @@
   "home": {
     "title": "Pupil",
     "body": "Explain a topic to a student who does not know it yet.",
-    "start": "Start a session"
+    "start": "Start a session",
+    "recentHeading": "Past sessions",
+    "sessionsLoading": "Loading your sessions...",
+    "noSessions": "No sessions yet.",
+    "scoreBadge": "{{score}} / 100",
+    "inProgress": "In progress",
+    "showMore": "Show more"
+  },
+  "materials": {
+    "heading": "Study materials (optional)",
+    "count": "{{count}} / {{max}}",
+    "dropPrompt": "Drop files here or upload from device",
+    "dropNow": "Drop to add",
+    "typesHint": "PDF, DOCX, PPTX, TXT, MD, images or audio — up to 5 files, 15 MB each",
+    "helper": "Files are only used for this session. For audio, only the transcript is kept, never the audio.",
+    "listLabel": "Uploaded study materials",
+    "statusUploading": "Uploading...",
+    "statusReady": "Ready",
+    "remove": "Remove",
+    "removeFile": "Remove {{name}}",
+    "announcedUploading": "Uploading {{name}}",
+    "announcedReady": "{{name}} is ready",
+    "announcedFailed": "Could not process {{name}}",
+    "kind": {
+      "document": "Document",
+      "presentation": "Slides",
+      "text": "Text",
+      "image": "Image",
+      "audio": "Audio"
+    }
   },
   "chat": {
     "roleYou": "You",
@@ -122,7 +154,9 @@
     "viewResult": "View feedback",
     "finish": "Finish and get feedback",
     "finishing": "Evaluating your explanation...",
-    "finishHint": "Send at least {{remaining}} more explanation(s) to unlock feedback."
+    "finishHint": "Send at least {{remaining}} more explanation(s) to unlock feedback.",
+    "materialsIgnored": "{{count}} uploaded file(s) did not match this topic and were ignored.",
+    "dismiss": "Dismiss"
   },
   "result": {
     "title": "Feedback",
@@ -141,6 +175,8 @@
     "noGaps": "No major gaps spotted in this session.",
     "suggestedNext": "What to review next",
     "tryAgainDifferent": "Try again with a different student",
+    "restartSame": "Restart with the same student",
+    "restarting": "Restarting session...",
     "backHome": "Back home",
     "reviewChat": "Review conversation"
   },
@@ -151,6 +187,10 @@
     "ai_bad_output": "The AI returned an unexpected response. Please try again.",
     "network": "Connection problem. Check your internet and try again.",
     "session_not_found": "This session could not be found.",
+    "too_many_files": "You can attach at most 5 files per session.",
+    "file_too_large": "That file is larger than 15 MB.",
+    "unsupported_file_type": "Unsupported file type. Try PDF, DOCX, PPTX, TXT, MD, image or audio.",
+    "extraction_failed": "Could not read text from this file.",
     "generic": "Something went wrong. Please try again."
   }
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   createSession,
@@ -11,6 +11,7 @@ import {
   type TraitsResponseDto,
 } from '../api/client'
 import LanguageSwitcher from '../components/LanguageSwitcher'
+import MaterialUploader, { type UploadedMaterialItem } from '../components/MaterialUploader'
 import ProfileSlip from '../components/ProfileSlip'
 import ThemeToggle from '../components/ThemeToggle'
 import TraitBranch from '../components/TraitBranch'
@@ -43,6 +44,7 @@ export default function NewSession() {
   const [traitsLoading, setTraitsLoading] = useState(true)
   const [traitsErrorKey, setTraitsErrorKey] = useState<string | null>(null)
 
+  const [materials, setMaterials] = useState<UploadedMaterialItem[]>([])
   const [notice, setNotice] = useState<Notice | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
@@ -89,10 +91,15 @@ export default function NewSession() {
     () => buildProfileSentence(selected, t, locale),
     [selected, t, locale],
   )
+  const anyMaterialUploading = materials.some((item) => item.status === 'uploading')
+  const readyMaterialIds = materials
+    .filter((item) => item.status === 'ready' && item.serverId)
+    .map((item) => item.serverId!)
   const ready =
     traitsData !== null &&
     isComplete(selected, traitsData.categories) &&
-    topic.trim().length >= 2
+    topic.trim().length >= 2 &&
+    !anyMaterialUploading
 
   function explain(reason: BlockReason): string {
     if (reason.kind === 'conflict') {
@@ -136,8 +143,11 @@ export default function NewSession() {
         source_text: null,
         language,
         trait_ids: selected,
+        material_ids: readyMaterialIds,
       })
-      navigate(`/chat/${session.id}`)
+      navigate(`/chat/${session.id}`, {
+        state: { materialsIgnored: session.materials_ignored ?? 0 },
+      })
     } catch (error) {
       setSubmitError(t(getErrorTranslationKey(error)))
       setSubmitting(false)
@@ -154,11 +164,20 @@ export default function NewSession() {
 
         <header className="pt-3">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-            <ThemeToggle />
-            <LanguageSwitcher />
+            <Link
+              to="/"
+              className="inline-flex min-h-[44px] items-center text-[13px] font-semibold text-[color:var(--ink-muted)] underline decoration-1 underline-offset-4 hover:text-ink"
+            >
+              {t('new.backHome')}
+            </Link>
+            <div className="flex items-center gap-3">
+              <ThemeToggle />
+              <LanguageSwitcher />
+            </div>
           </div>
 
-          <div className="mt-1">
+          <div className="mt-2">
+            <p className="stamp mb-1">{t('new.classHeading')}</p>
             <label htmlFor="topic" className="sr-only">
               {t('new.topicLabel')}
             </label>
@@ -190,7 +209,9 @@ export default function NewSession() {
           </div>
         </header>
 
-        <div className="relative mt-4">
+        <MaterialUploader items={materials} onChange={setMaterials} />
+
+        <div className="relative mt-5">
           {traitsLoading && !traitsData ? (
             <p className="py-6 font-serif text-[14px] italic text-[color:var(--ink-muted)]">
               {t('builder.loading')}
@@ -242,7 +263,7 @@ export default function NewSession() {
               disabled={!ready || submitting}
               className="start-button mt-3.5"
             >
-              <span>{submitting ? t('new.starting') : t('new.start')}</span>
+              <span>{submitting ? t('new.preparing') : t('new.start')}</span>
               <svg
                 aria-hidden="true"
                 width="22"

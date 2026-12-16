@@ -74,3 +74,34 @@ class Evaluation(SQLModel, table=True):
         default_factory=utc_now,
         sa_column=Column(DateTime(timezone=True), nullable=False),
     )
+
+
+class Material(SQLModel, table=True):
+    """Uploaded study material whose extracted text is attached to a session."""
+
+    id: UUID = Field(default_factory=uuid4, primary_key=True)
+    device_id: UUID = Field(foreign_key="device.id", index=True)
+    session_id: UUID | None = Field(default=None, foreign_key="session.id", index=True)
+    filename: str = Field(max_length=255)
+    kind: str = Field(max_length=20)
+    mime: str = Field(max_length=120)
+    extracted_text: str = Field(default="")
+    char_count: int = Field(default=0)
+    status: str = Field(default="ready", max_length=20)
+    used: bool = Field(default=False)
+    created_at: datetime = Field(
+        default_factory=utc_now,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+
+
+class SessionContext(SQLModel, table=True):
+    """Topic-filtered study material digest for a single session."""
+
+    session_id: UUID = Field(foreign_key="session.id", primary_key=True)
+    digest: dict = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
+    materials_relevant: bool = Field(default=False)
+    created_at: datetime = Field(
+        default_factory=utc_now,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )

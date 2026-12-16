@@ -24,11 +24,28 @@ export interface TraitsResponseDto {
   max_total: number
 }
 
+export interface MaterialUploadResponse {
+  id: string
+  filename: string
+  kind: 'document' | 'presentation' | 'text' | 'image' | 'audio'
+  status: string
+  char_count: number
+  error_code: string | null
+}
+
+export interface SessionMaterial {
+  id: string
+  filename: string
+  kind: 'document' | 'presentation' | 'text' | 'image' | 'audio'
+  used: boolean
+}
+
 export interface SessionCreateRequest {
   topic_title: string
   source_text: string | null
   language: SessionLanguage
   trait_ids: string[]
+  material_ids?: string[]
 }
 
 export interface SessionCreateResponse {
@@ -44,6 +61,23 @@ export interface SessionCreateResponse {
   created_at: string
   finished_at: string | null
   first_message: string
+  materials?: SessionMaterial[]
+  materials_ignored?: number
+}
+
+export interface SessionListItem {
+  id: string
+  device_id: string
+  topic_title: string
+  source_kind: string
+  language: SessionLanguage
+  trait_ids: string[]
+  status: 'active' | 'finished'
+  turn_count: number
+  created_at: string
+  finished_at: string | null
+  score_total: number | null
+  materials_count: number
 }
 
 export interface ChatMessage {
@@ -87,6 +121,7 @@ export interface SessionDetailResponse {
   finished_at: string | null
   messages: ChatMessage[]
   evaluation: Evaluation | null
+  materials?: SessionMaterial[]
 }
 
 export class ApiError extends Error {
@@ -106,7 +141,7 @@ export class ApiError extends Error {
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers)
   headers.set('X-Device-Id', getDeviceId())
-  if (init.body && !headers.has('Content-Type')) {
+  if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
 
@@ -150,10 +185,35 @@ export function getTraits(lang: SessionLanguage): Promise<TraitsResponseDto> {
   return request<TraitsResponseDto>(`/api/traits?lang=${encodeURIComponent(lang)}`)
 }
 
+export function listSessions(): Promise<SessionListItem[]> {
+  return request<SessionListItem[]>('/api/sessions')
+}
+
 export function createSession(body: SessionCreateRequest): Promise<SessionCreateResponse> {
   return request<SessionCreateResponse>('/api/sessions', {
     method: 'POST',
     body: JSON.stringify(body),
+  })
+}
+
+export function restartSession(sessionId: string): Promise<SessionCreateResponse> {
+  return request<SessionCreateResponse>(`/api/sessions/${encodeURIComponent(sessionId)}/restart`, {
+    method: 'POST',
+  })
+}
+
+export function uploadMaterial(file: File): Promise<MaterialUploadResponse> {
+  const form = new FormData()
+  form.append('file', file)
+  return request<MaterialUploadResponse>('/api/materials', {
+    method: 'POST',
+    body: form,
+  })
+}
+
+export function deleteMaterial(materialId: string): Promise<{ deleted: boolean }> {
+  return request<{ deleted: boolean }>(`/api/materials/${encodeURIComponent(materialId)}`, {
+    method: 'DELETE',
   })
 }
 
@@ -190,6 +250,14 @@ export function getErrorTranslationKey(error: unknown): string {
         return 'errors.network'
       case 'session_not_found':
         return 'errors.session_not_found'
+      case 'too_many_files':
+        return 'errors.too_many_files'
+      case 'file_too_large':
+        return 'errors.file_too_large'
+      case 'unsupported_file_type':
+        return 'errors.unsupported_file_type'
+      case 'extraction_failed':
+        return 'errors.extraction_failed'
       default:
         return 'errors.generic'
     }

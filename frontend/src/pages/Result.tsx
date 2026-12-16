@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, Navigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   ApiError,
   getErrorTranslationKey,
   getSession,
+  restartSession,
   type SessionDetailResponse,
 } from '../api/client'
 import LanguageSwitcher from '../components/LanguageSwitcher'
@@ -15,11 +16,14 @@ import { buildProfileSentence } from '../lib/profile'
 export default function Result() {
   const { sessionId } = useParams<{ sessionId: string }>()
   const { t, i18n } = useTranslation()
+  const navigate = useNavigate()
 
   const [session, setSession] = useState<SessionDetailResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
   const [errorKey, setErrorKey] = useState<string | null>(null)
+  const [restarting, setRestarting] = useState(false)
+  const [restartErrorKey, setRestartErrorKey] = useState<string | null>(null)
 
   const loadResult = useCallback(async () => {
     if (!sessionId) {
@@ -112,6 +116,21 @@ export default function Result() {
 
   const { evaluation } = session
 
+  async function handleRestartSame() {
+    if (!session || restarting) return
+    setRestarting(true)
+    setRestartErrorKey(null)
+    try {
+      const restarted = await restartSession(session.id)
+      navigate(`/chat/${restarted.id}`, {
+        state: { materialsIgnored: restarted.materials_ignored ?? 0 },
+      })
+    } catch (error) {
+      setRestartErrorKey(getErrorTranslationKey(error))
+      setRestarting(false)
+    }
+  }
+
   return (
     <main className="paper-grain min-h-dvh bg-paper">
       <div className="mx-auto flex min-h-dvh w-full max-w-sheet flex-col px-5 pb-10 sm:border-x sm:border-[color:var(--rule-soft)] sm:px-8">
@@ -198,6 +217,12 @@ export default function Result() {
         </div>
 
         <div className="mt-auto space-y-3 pt-10">
+          {restartErrorKey && (
+            <p role="alert" className="text-[13px] text-[color:var(--alert)]">
+              {t(restartErrorKey)}
+            </p>
+          )}
+
           <Link
             to={`/new?topic=${encodeURIComponent(session.topic_title)}`}
             className="start-button"
@@ -213,6 +238,24 @@ export default function Result() {
               />
             </svg>
           </Link>
+
+          <button
+            type="button"
+            onClick={() => void handleRestartSame()}
+            disabled={restarting}
+            className="flex min-h-[48px] w-full items-center justify-between gap-3 border border-ink bg-transparent px-4 py-2.5 text-left text-[15px] font-semibold text-ink transition-colors hover:bg-[color:var(--rule-soft)] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <span>{restarting ? t('result.restarting') : t('result.restartSame')}</span>
+            <svg aria-hidden="true" width="18" height="10" viewBox="0 0 22 12" fill="none">
+              <path
+                d="M1 6h18.5M15 1.5 20 6l-5 4.5"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <Link

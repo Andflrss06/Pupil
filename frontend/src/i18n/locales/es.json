@@ -2,14 +2,17 @@
   "app": { "name": "Pupil" },
   "punctuation": { "fullStop": "." },
   "new": {
-    "builderPrompt": "Escribe el tema y elige quién escucha.",
-    "topicLabel": "Tema",
-    "topicPlaceholder": "¿Qué vas a explicar?",
+    "backHome": "Volver al inicio",
+    "classHeading": "La clase de hoy es...",
+    "builderPrompt": "Elige abajo quién te escucha.",
+    "topicLabel": "Tema de la clase de hoy",
+    "topicPlaceholder": "ej. La fotosíntesis, Segunda Guerra Mundial...",
     "topicHint": "Lo que ya viste en clase.",
     "traitsUsed": "{{count}} de 5 rasgos",
     "sayBack": "Dilo tú",
     "start": "Empezar a explicar",
     "starting": "Iniciando sesión...",
+    "preparing": "Preparando a tu estudiante...",
     "startHint": "Escribe el tema y elige quién escucha para empezar.",
     "profileEmpty": "Todavía nadie.",
     "profileEmptyHint": "Elige rasgos y el estudiante aparece aquí."
@@ -101,7 +104,36 @@
   "home": {
     "title": "Pupil",
     "body": "Explica un tema a un estudiante que todavía no lo sabe.",
-    "start": "Empezar una sesión"
+    "start": "Empezar una sesión",
+    "recentHeading": "Sesiones anteriores",
+    "sessionsLoading": "Cargando tus sesiones...",
+    "noSessions": "Todavía no hay sesiones.",
+    "scoreBadge": "{{score}} / 100",
+    "inProgress": "En curso",
+    "showMore": "Mostrar más"
+  },
+  "materials": {
+    "heading": "Material de estudio (opcional)",
+    "count": "{{count}} / {{max}}",
+    "dropPrompt": "Suelta archivos aquí o súbelos desde tu dispositivo",
+    "dropNow": "Suelta para añadir",
+    "typesHint": "PDF, DOCX, PPTX, TXT, MD, imágenes o audio — hasta 5 archivos, 15 MB cada uno",
+    "helper": "Los archivos solo se usan en esta sesión. En audio, solo se guarda la transcripción, nunca el audio.",
+    "listLabel": "Material de estudio subido",
+    "statusUploading": "Subiendo...",
+    "statusReady": "Listo",
+    "remove": "Quitar",
+    "removeFile": "Quitar {{name}}",
+    "announcedUploading": "Subiendo {{name}}",
+    "announcedReady": "{{name}} está listo",
+    "announcedFailed": "No se pudo procesar {{name}}",
+    "kind": {
+      "document": "Documento",
+      "presentation": "Presentación",
+      "text": "Texto",
+      "image": "Imagen",
+      "audio": "Audio"
+    }
   },
   "chat": {
     "roleYou": "Tú",
@@ -122,7 +154,9 @@
     "viewResult": "Ver evaluación",
     "finish": "Terminar y recibir evaluación",
     "finishing": "Evaluando tu explicación...",
-    "finishHint": "Envía al menos {{remaining}} explicación(es) más para desbloquear la evaluación."
+    "finishHint": "Envía al menos {{remaining}} explicación(es) más para desbloquear la evaluación.",
+    "materialsIgnored": "Se ignoraron {{count}} archivo(s) porque no correspondían a este tema.",
+    "dismiss": "Cerrar"
   },
   "result": {
     "title": "Evaluación",
@@ -141,6 +175,8 @@
     "noGaps": "No se detectaron lagunas importantes en esta sesión.",
     "suggestedNext": "Qué repasar después",
     "tryAgainDifferent": "Intentar de nuevo con otro estudiante",
+    "restartSame": "Reiniciar con el mismo alumno",
+    "restarting": "Reiniciando sesión...",
     "backHome": "Volver al inicio",
     "reviewChat": "Revisar conversación"
   },
@@ -151,6 +187,10 @@
     "ai_bad_output": "La IA devolvió una respuesta inesperada. Inténtalo de nuevo.",
     "network": "Problema de conexión. Revisa tu internet e inténtalo de nuevo.",
     "session_not_found": "No se pudo encontrar esta sesión.",
+    "too_many_files": "Puedes adjuntar como máximo 5 archivos por sesión.",
+    "file_too_large": "Ese archivo supera el límite de 15 MB.",
+    "unsupported_file_type": "Tipo de archivo no compatible. Prueba PDF, DOCX, PPTX, TXT, MD, imagen o audio.",
+    "extraction_failed": "No se pudo leer texto de este archivo.",
     "generic": "Algo salió mal. Inténtalo de nuevo."
   }
 }

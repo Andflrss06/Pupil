@@ -7,7 +7,7 @@ from google.genai.errors import APIError
 from pydantic import ValidationError
 
 from app.config import settings
-from app.schemas import EvaluationLLMOut
+from app.schemas import EvaluationLLMOut, MaterialDigestLLMOut
 
 logger = logging.getLogger(__name__)
 
@@ -238,4 +238,78 @@ def evaluate(system_instruction: str, evaluation_input: str) -> EvaluationLLMOut
         status_code=502,
         code="ai_bad_output",
         detail="AI returned invalid evaluation format. Please try again.",
+    ) from last_exc
+
+
+def extract_from_bytes(
+    *,
+    data: bytes,
+    mime_type: str,
+    instruction: str,
+    timeout_ms: int = 60_000,
+) -> str:
+    """Extract text/transcript from PDF, image, or audio bytes via Gemini."""
+    model_name = settings.GEMINI_MODEL.strip()
+    if not model_name:
+        raise GeminiClientError(
+            status_code=503,
+            code="ai_unavailable",
+            detail="GEMINI_MODEL is not configured on the server",
+        )
+
+    contents = [
+        types.Content(
+            role="user",
+            parts=[
+                types.Part.from_bytes(data=data, mime_type=mime_type),
+                types.Part.from_text(text=instruction),
+            ],
+        )
+    ]
+    config = types.GenerateContentConfig(temperature=0.1)
+    return _generate_with_retry(
+        model_name=model_name,
+        contents=contents,
+        config=config,
+        op_name="extract_from_bytes",
+        timeout_ms=timeout_ms,
+    )
+
+
+def build_materials_digest(system_instruction: str, input_text: str) -> MaterialDigestLLMOut:
+    """Run one structured-JSON Gemini call to filter/condense materials for the topic."""
+    model_name = settings.GEMINI_MODEL.strip()
+    if not model_name:
+        raise GeminiClientError(
+            status_code=503,
+            code="ai_unavailable",
+            detail="GEMINI_MODEL is not configured on the server",
+        )
+
+    config = types.GenerateContentConfig(
+        system_instruction=system_instruction,
+        response_mime_type="application/json",
+        response_schema=MaterialDigestLLMOut,
+        temperature=0.1,
+    )
+
+    last_exc: Exception | None = None
+    for parse_attempt in range(2):
+        raw_json = _generate_with_retry(
+            model_name=model_name,
+            contents=input_text,
+            config=config,
+            op_name="materials_digest",
+            timeout_ms=25_000,
+        )
+        try:
+            return MaterialDigestLLMOut.model_validate_json(raw_json)
+        except ValidationError as exc:
+            last_exc = exc
+            logger.warning("Gemini materials_digest JSON validation failed attempt %d", parse_attempt + 1)
+
+    raise GeminiClientError(
+        status_code=502,
+        code="ai_bad_output",
+        detail="AI returned invalid digest format",
     ) from last_exc
