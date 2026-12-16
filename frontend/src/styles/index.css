@@ -190,6 +190,28 @@
   animation: score-bar-fill 480ms var(--ease-draw) 120ms both;
 }
 
+.mic-shake {
+  animation: mic-shake 360ms ease-in-out both;
+}
+
+@keyframes mic-shake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-4px);
+  }
+  40% {
+    transform: translateX(4px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+
 @keyframes score-reveal {
   from {
     opacity: 0;
@@ -243,7 +265,8 @@
   .score-reveal,
   .score-bar-fill,
   .home-sheet,
-  .sheet-enter {
+  .sheet-enter,
+  .mic-shake {
     animation: none;
   }
 

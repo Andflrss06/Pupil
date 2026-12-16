@@ -8,7 +8,10 @@ interface ComposerProps {
   onChange: (value: string) => void
   onSend: () => void
   disabled?: boolean
-  /** Reserved slot for the voice-input mic button (added in the next step). */
+  isRecording?: boolean
+  isTranscribing?: boolean
+  waveformLevels?: number[]
+  /** Reserved slot for the voice-input mic button. */
   micSlot?: ReactNode
 }
 
@@ -17,13 +20,17 @@ export default function Composer({
   onChange,
   onSend,
   disabled = false,
+  isRecording = false,
+  isTranscribing = false,
+  waveformLevels = [],
   micSlot,
 }: ComposerProps) {
   const { t } = useTranslation()
   const trimmedLength = value.trim().length
   const totalLength = value.length
   const isOverLimit = totalLength > MAX_USER_MESSAGE_CHARS
-  const canSend = !disabled && trimmedLength > 0 && !isOverLimit
+  const canSend =
+    !disabled && !isRecording && !isTranscribing && trimmedLength > 0 && !isOverLimit
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -44,16 +51,42 @@ export default function Composer({
         {t('chat.inputLabel')}
       </label>
 
-      <textarea
-        id="chat-composer"
-        rows={2}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        onKeyDown={handleKeyDown}
-        placeholder={t('chat.inputPlaceholder')}
-        aria-describedby="chat-char-count"
-        className="block max-h-36 min-h-[52px] w-full resize-y bg-transparent text-[15px] leading-relaxed text-ink placeholder:text-[color:var(--ink-muted)] focus:outline-none"
-      />
+      {isRecording ? (
+        <div
+          role="status"
+          aria-live="polite"
+          aria-label={t('voice.listening')}
+          className="flex min-h-[52px] w-full items-center justify-center gap-[3px] px-2"
+        >
+          {waveformLevels.map((level, idx) => (
+            <span
+              key={idx}
+              aria-hidden="true"
+              className="w-[2px] rounded-full bg-ink transition-[height] duration-75"
+              style={{ height: `${Math.round(4 + level * 32)}px` }}
+            />
+          ))}
+        </div>
+      ) : isTranscribing ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex min-h-[52px] w-full items-center font-serif text-[14.5px] italic text-[color:var(--ink-muted)]"
+        >
+          {t('voice.transcribing')}
+        </div>
+      ) : (
+        <textarea
+          id="chat-composer"
+          rows={2}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder={t('chat.inputPlaceholder')}
+          aria-describedby="chat-char-count"
+          className="block max-h-36 min-h-[52px] w-full resize-y bg-transparent text-[15px] leading-relaxed text-ink placeholder:text-[color:var(--ink-muted)] focus:outline-none"
+        />
+      )}
 
       <div className="mt-2 flex items-center justify-between gap-2 border-t border-[color:var(--rule-soft)] pt-2">
         <span
@@ -70,6 +103,7 @@ export default function Composer({
 
           <button
             type="submit"
+            data-sound="send"
             disabled={!canSend}
             aria-label={t('chat.send')}
             className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 bg-ink px-4 text-[14px] font-semibold text-paper transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
