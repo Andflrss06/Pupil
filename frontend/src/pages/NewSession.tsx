@@ -1,19 +1,28 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { PointerEvent as ReactPointerEvent } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import {
+  createSession,
+  getErrorTranslationKey,
+  getTraits,
+  type SessionLanguage,
+  type TraitCategoryDto,
+  type TraitOptionDto,
+  type TraitsResponseDto,
+} from '../api/client'
 import LanguageSwitcher from '../components/LanguageSwitcher'
+import MaterialUploader, { type UploadedMaterialItem } from '../components/MaterialUploader'
 import ProfileSlip from '../components/ProfileSlip'
+import ThemeToggle from '../components/ThemeToggle'
 import TraitBranch from '../components/TraitBranch'
 import { buildProfileSentence } from '../lib/profile'
 import {
-  CATEGORIES,
-  TRAITS_BY_ID,
   blockReason,
   isComplete,
   sanitiseSelection,
   type BlockReason,
   type CategoryId,
-  type Trait,
 } from '../lib/traits'
 
 type Notice = { branch: CategoryId; text: string }
@@ -23,14 +32,60 @@ export default function NewSession() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
 
-  // A retry arrives with the previous topic and traits in the URL.
+  const locale = i18n.resolvedLanguage ?? 'en'
+  const language: SessionLanguage = locale === 'es' || locale === 'hi' ? locale : 'en'
+
+  // A retry arrives with the previous topic and optional traits in the URL.
   const [topic, setTopic] = useState(() => searchParams.get('topic') ?? '')
   const [selected, setSelected] = useState<string[]>(() => {
     const raw = searchParams.get('traits')
-    return raw ? sanitiseSelection(raw.split(',')) : []
+    return raw ? raw.split(',').filter(Boolean) : []
   })
+  const [traitsData, setTraitsData] = useState<TraitsResponseDto | null>(null)
+  const [traitsLoading, setTraitsLoading] = useState(true)
+  const [traitsErrorKey, setTraitsErrorKey] = useState<string | null>(null)
+
+  const [materials, setMaterials] = useState<UploadedMaterialItem[]>([])
   const [notice, setNotice] = useState<Notice | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
   const titleRef = useRef<HTMLTextAreaElement>(null)
+  const cardRef = useRef<HTMLDivElement>(null)
+
+  const handleCardPointerMove = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    const card = cardRef.current
+    if (!card) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const rect = card.getBoundingClientRect()
+    const x = (event.clientX - rect.left) / rect.width - 0.5
+    const y = (event.clientY - rect.top) / rect.height - 0.5
+    // Shadow falls away from the cursor, like a light hovering above the card.
+    const shiftX = -x * 18
+    const shiftY = -y * 18 + 8
+    card.style.boxShadow = `${shiftX.toFixed(1)}px ${shiftY.toFixed(1)}px 10px -2px var(--shadow-sheet-near), ${(shiftX * 1.6).toFixed(1)}px ${(shiftY * 1.6 + 14).toFixed(1)}px 36px -8px var(--shadow-sheet-far)`
+  }, [])
+
+  const resetCardShadow = useCallback(() => {
+    cardRef.current?.style.removeProperty('box-shadow')
+  }, [])
+
+  const loadTraits = useCallback(async (lang: SessionLanguage) => {
+    setTraitsLoading(true)
+    setTraitsErrorKey(null)
+    try {
+      const data = await getTraits(lang)
+      setTraitsData(data)
+      setSelected((current) => sanitiseSelection(current, data.categories, data.max_total))
+    } catch (error) {
+      setTraitsErrorKey(getErrorTranslationKey(error))
+    } finally {
+      setTraitsLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void loadTraits(language)
+  }, [language, loadTraits])
 
   // The title is a poster headline: it wraps and grows instead of scrolling.
   useEffect(() => {
@@ -40,67 +95,114 @@ export default function NewSession() {
     title.style.height = `${title.scrollHeight}px`
   }, [topic])
 
-  const locale = i18n.resolvedLanguage ?? 'en'
+  const optionLabels = useMemo(() => {
+    const map = new Map<string, string>()
+    if (!traitsData) return map
+    for (const cat of traitsData.categories) {
+      for (const opt of cat.options) {
+        map.set(opt.id, opt.label)
+      }
+    }
+    return map
+  }, [traitsData])
+
   const sentence = useMemo(
     () => buildProfileSentence(selected, t, locale),
     [selected, t, locale],
   )
-  const ready = isComplete(selected) && topic.trim().length >= 2
+  const anyMaterialUploading = materials.some((item) => item.status === 'uploading')
+  const readyMaterialIds = materials
+    .filter((item) => item.status === 'ready' && item.serverId)
+    .map((item) => item.serverId!)
+  const ready =
+    traitsData !== null &&
+    isComplete(selected, traitsData.categories) &&
+    topic.trim().length >= 2 &&
+    !anyMaterialUploading
 
   function explain(reason: BlockReason): string {
     if (reason.kind === 'conflict') {
-      const other = TRAITS_BY_ID.get(reason.withTraitId)
-      return t('reason.conflict', { name: other ? t(other.labelKey) : '' })
+      const otherLabel = optionLabels.get(reason.withTraitId) ?? ''
+      return t('reason.conflict', { name: otherLabel })
     }
     return reason.kind === 'category' ? t('reason.category') : t('reason.total')
   }
 
-  function toggle(trait: Trait) {
-    if (selected.includes(trait.id)) {
-      setSelected((current) => current.filter((id) => id !== trait.id))
+  function toggle(option: TraitOptionDto, category: TraitCategoryDto) {
+    if (!traitsData) return
+
+    if (selected.includes(option.id)) {
+      setSelected((current) => current.filter((id) => id !== option.id))
       setNotice(null)
       return
     }
 
-    const reason = blockReason(trait, selected)
+    const reason = blockReason(option, category, selected, traitsData.max_total)
     if (reason) {
-      setNotice({ branch: trait.category, text: explain(reason) })
+      setNotice({ branch: category.id, text: explain(reason) })
       return
     }
 
-    const category = CATEGORIES.find((entry) => entry.id === trait.category)!
+    const categoryIds = new Set(category.options.map((o) => o.id))
     setSelected((current) =>
       category.max === 1
-        ? [
-            ...current.filter((id) => TRAITS_BY_ID.get(id)?.category !== category.id),
-            trait.id,
-          ]
-        : [...current, trait.id],
+        ? [...current.filter((id) => !categoryIds.has(id)), option.id]
+        : [...current, option.id],
     )
     setNotice(null)
   }
 
-  function start() {
-    navigate('/chat', {
-      state: { topic: topic.trim(), traits: selected, sentence: sentence?.text ?? null },
-    })
+  async function start() {
+    if (!ready || submitting) return
+    setSubmitting(true)
+    setSubmitError(null)
+    try {
+      const session = await createSession({
+        topic_title: topic.trim(),
+        source_text: null,
+        language,
+        trait_ids: selected,
+        material_ids: readyMaterialIds,
+      })
+      navigate(`/chat/${session.id}`, {
+        state: { materialsIgnored: session.materials_ignored ?? 0 },
+      })
+    } catch (error) {
+      setSubmitError(t(getErrorTranslationKey(error)))
+      setSubmitting(false)
+    }
   }
 
   return (
-    <main className="paper-grain min-h-dvh bg-paper">
-      <div className="relative mx-auto flex min-h-dvh w-full max-w-sheet flex-col px-5 sm:border-x sm:border-[color:var(--rule-soft)] sm:px-8">
+    <main className="paper-grain flex min-h-dvh items-center justify-center overflow-clip bg-paper p-4 sm:p-6">
+      <div
+        ref={cardRef}
+        onPointerMove={handleCardPointerMove}
+        onPointerLeave={resetCardShadow}
+        className="sheet-enter relative flex max-h-[calc(100dvh-2rem)] w-full max-w-sheet flex-col border border-[color:var(--rule)] bg-paper [box-shadow:var(--shadow-sheet)] transition-shadow duration-200 ease-out sm:max-h-[calc(100dvh-3rem)]"
+      >
         <span
           aria-hidden="true"
-          className="absolute left-1/2 top-0 h-[18px] w-24 -translate-x-1/2 -rotate-[1.6deg] bg-[rgba(226,214,180,0.72)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
+          className="pointer-events-none absolute left-1/2 -top-[9px] z-10 h-[18px] w-24 -translate-x-1/2 -rotate-[1.6deg] bg-[color:var(--tape)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
         />
 
-        <header className="pt-3">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pb-4 sm:px-8">
+        <header className="pt-5">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-            <span className="stamp">{t('app.name')}</span>
-            <LanguageSwitcher />
+            <Link
+              to="/"
+              className="inline-flex min-h-[44px] items-center text-[13px] font-semibold text-[color:var(--ink-muted)] underline decoration-1 underline-offset-4 hover:text-ink"
+            >
+              {t('new.backHome')}
+            </Link>
+            <div className="flex items-center gap-3">
+              <ThemeToggle />
+              <LanguageSwitcher />
+            </div>
           </div>
 
-          <div className="mt-1">
+          <div className="mt-2">
+            <p className="stamp mb-1">{t('new.classHeading')}</p>
             <label htmlFor="topic" className="sr-only">
               {t('new.topicLabel')}
             </label>
@@ -132,28 +234,50 @@ export default function NewSession() {
           </div>
         </header>
 
-        <div className="relative mt-4">
-          <span
-            aria-hidden="true"
-            className="spine-line absolute bottom-0 left-[21px] top-2 w-[2px] rounded-full bg-spine sm:left-[21px]"
-          />
-          <div className="space-y-4">
-            {CATEGORIES.map((category) => (
-              <TraitBranch
-                key={category.id}
-                category={category}
-                selected={selected}
-                notice={notice?.branch === category.id ? notice.text : null}
-                onToggle={toggle}
+        <MaterialUploader items={materials} onChange={setMaterials} />
+
+        <div className="relative mt-3">
+          {traitsLoading && !traitsData ? (
+            <p className="py-6 font-serif text-[14px] italic text-[color:var(--ink-muted)]">
+              {t('builder.loading')}
+            </p>
+          ) : traitsErrorKey && !traitsData ? (
+            <div className="py-6">
+              <p className="text-[14px] text-[color:var(--alert)]">{t(traitsErrorKey)}</p>
+              <button
+                type="button"
+                onClick={() => void loadTraits(language)}
+                className="mt-3 inline-flex min-h-[44px] items-center border border-ink px-4 text-[13.5px] font-semibold text-ink"
+              >
+                {t('chat.retry')}
+              </button>
+            </div>
+          ) : traitsData ? (
+            <>
+              <span
+                aria-hidden="true"
+                className="spine-line absolute bottom-0 left-[21px] top-2 w-[2px] rounded-full bg-spine sm:left-[21px]"
               />
-            ))}
-          </div>
+              <div className="space-y-3">
+                {traitsData.categories.map((category) => (
+                  <TraitBranch
+                    key={category.id}
+                    category={category}
+                    selected={selected}
+                    maxTotal={traitsData.max_total}
+                    notice={notice?.branch === category.id ? notice.text : null}
+                    onToggle={toggle}
+                  />
+                ))}
+              </div>
+            </>
+          ) : null}
         </div>
 
-        <div className="sticky bottom-0 mt-auto pb-[env(safe-area-inset-bottom)] pt-6">
+        <div className="sticky bottom-0 mt-auto pb-[calc(1rem_+_env(safe-area-inset-bottom))] pt-4">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 -top-1 bottom-0 bg-gradient-to-t from-paper via-[rgba(251,250,244,0.96)] to-[rgba(251,250,244,0)]"
+            className="pointer-events-none absolute inset-x-0 -top-1 bottom-0 bg-gradient-to-t from-paper via-[color:var(--paper-fade)] to-[color:var(--paper-clear)]"
           />
           <div className="relative">
             <ProfileSlip sentence={sentence} count={selected.length} />
@@ -161,10 +285,10 @@ export default function NewSession() {
             <button
               type="button"
               onClick={start}
-              disabled={!ready}
+              disabled={!ready || submitting}
               className="start-button mt-3.5"
             >
-              <span>{t('new.start')}</span>
+              <span>{submitting ? t('new.preparing') : t('new.start')}</span>
               <svg
                 aria-hidden="true"
                 width="22"
@@ -185,11 +309,14 @@ export default function NewSession() {
 
             <p
               aria-live="polite"
-              className="mt-2 min-h-[1.1rem] text-center text-[11.5px] leading-tight text-[color:var(--ink-muted)]"
+              className={`mt-2 min-h-[1.1rem] text-center text-[11.5px] leading-tight ${
+                submitError ? 'text-[color:var(--alert)]' : 'text-[color:var(--ink-muted)]'
+              }`}
             >
-              {ready ? '' : t('new.startHint')}
+              {submitError ?? (ready ? '' : t('new.startHint'))}
             </p>
           </div>
+        </div>
         </div>
       </div>
     </main>

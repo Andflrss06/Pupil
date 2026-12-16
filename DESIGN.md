@@ -7,7 +7,7 @@ colors:
   ink: "#1A1A18"
   ink-muted: "#5F5E58"
   ink-faint: "#6B6A63"
-  spine-green: "#3E7C59"
+  spine: "#1A1A18"
   highlighter: "#E8C63C"
   refusal-rust: "#B0402F"
   rule: "rgba(26, 26, 24, 0.16)"
@@ -86,7 +86,7 @@ components:
     rounded: "{rounded.tape}"
     padding: "10px 12px 14px"
   branch-label:
-    textColor: "{colors.spine-green}"
+    textColor: "{colors.ink}"
     typography: "{typography.label}"
   refusal-note:
     textColor: "{colors.refusal-rust}"
@@ -99,14 +99,14 @@ components:
 
 **Creative North Star: "The Revision Wall Poster"**
 
-Pupil looks like the sheet a student pins above a desk: one hand-ruled spine, four branches of words, a highlighter for every choice, and a taped slip at the foot that says the student back to them. The interface is paper, ink, tape and one saturated mark. It is not a form, a chip picker, or an RPG character creator, and it never borrows their furniture.
+Pupil looks like the sheet a student pins above a desk: one hand-ruled spine, four branches of words, a highlighter for every choice, and a taped slip at the foot that says the student back to them. The interface is paper, ink, tape and one saturated mark. It is not a form, a chip picker, or an RPG character creator, and it never borrows their furniture. The landing page opens with the same hand: a single drawn eye, its pupil following the pointer, above the wordmark and a handwritten line.
 
 The world is built from materials that behave like stationery: a fine paper grain over the whole ground, slightly off-axis rules, a spine that draws down once on arrival, a slip rotated under tape. Typography splits the work: Mukta sets everything printed on the poster, Tiro Devanagari Hindi italic sets the handwritten annotations — the topic instruction, the live sentence, and the refusal note. Hindi is set in the same faces, never a system fallback.
 
 The tone is a good notebook and a sharp friend. Copy is direct, lowercase where the poster would be, and never cheerleading. The only celebratory gesture is the highlighter, and it only appears where the student has chosen something.
 
 **Key Characteristics:**
-- One continuous green spine; branches hang from it, not from cards.
+- One continuous black spine; branches hang from it, not from cards.
 - Selection is a highlighter swipe at 62%, never a pill, chip or border.
 - A live sentence at the foot is the emotional payoff, not a summary field.
 - Refusals are written in rust ink beside the word, not hidden in a tooltip.
@@ -114,11 +114,11 @@ The tone is a good notebook and a sharp friend. Copy is direct, lowercase where 
 
 ## Colors
 
-A warm paper field, near-black ink, one green structural line, one yellow mark, and rust reserved for refused choices.
+A warm paper field, near-black ink, one black structural line, one yellow mark, and rust reserved for refused choices.
 
 ### Primary
 
-- **Spine Green** (#3E7C59): the single vertical spine, its nodes, branch labels, and the labels on the slip. It is the poster's structure, never a decorative stripe on a box.
+- **Spine Ink** (#1A1A18): the single vertical spine and its nodes, drawn in the same black as the type. It is the poster's structure, never a decorative stripe on a box.
 
 ### Neutral
 
@@ -127,7 +127,7 @@ A warm paper field, near-black ink, one green structural line, one yellow mark, 
 - **Ink** (#1A1A18): titles, leaf words, the live sentence, and the primary button fill.
 - **Ink Muted** (#5F5E58): secondary instructions, counts, limits, placeholder text and the disabled hint.
 - **Ink Faint** (#6B6A63): the quietest body-sized text, including refused leaves before they are struck.
-- **Rule** (rgba(26, 26, 24, 0.16)): the slip's inner rule. The softer 9% variant is the sheet edge on wide screens.
+- **Rule** (rgba(26, 26, 24, 0.16)): the slip's inner rule and the sheet's outer edge.
 
 ### Tertiary
 
@@ -140,6 +140,10 @@ A warm paper field, near-black ink, one green structural line, one yellow mark, 
 
 **The Rust Is A Refusal Rule.** Rust means the student cannot choose this and the poster is telling them why. Counts, limits and hints stay muted ink.
 
+### Dark mode
+
+The night sheet is the same poster under a desk lamp, not an "AI dark theme": warm near-black ground (#14130F), warm paper-white ink (#F2EEE1), an ink-white spine (#F2EEE1), rust lifted to (#E07A63), and the highlighter dropped to 34% so it still reads as ink on a dark page. Paper grain inverts to light flecks. The theme is a class on `<html>` (`dark`), stored in `localStorage` under `pupil.theme`, and defaults to the reader's `prefers-color-scheme`; an inline script in `index.html` applies it before paint so night mode never flashes light paper. All other tokens keep their roles.
+
 ## Typography
 
 **Display / Body Fonts:** Mukta (400–800), with system-ui and sans-serif fallbacks, for every printed word. **Annotation Font:** Tiro Devanagari Hindi (regular and italic), for handwritten notes and the live sentence.
@@ -148,6 +152,7 @@ Mukta's humanist forms hold Latin and Devanagari at the same rhythm, so the post
 
 ### Hierarchy
 
+- **Wordmark** (700, 40px, 1, -0.035em; 48px from 640px): the landing page's lowercase "pupil" set directly under the eye.
 - **Display** (700, 32px, 1.05, -0.025em; 40px from 640px): the topic as a wrapping headline. It grows with its content instead of scrolling sideways.
 - **Title** (700, 15.5px/600 action): the primary button label and the strongest control voice.
 - **Body** (400, 15px, 1.25; 16px from 640px): trait leaves, with 44px rows so the words are comfortable to tap.
@@ -157,32 +162,38 @@ Mukta's humanist forms hold Latin and Devanagari at the same rhythm, so the post
 
 ## Layout
 
-Mobile-first with a 390px reference. A single sheet is centred at a maximum width of 38rem and carries 20px side gutters, widening to 32px from 640px. The page always fills at least the dynamic viewport height.
+Mobile-first with a 390px reference. A single sheet is centred at a maximum width of 38rem and carries 20px side gutters, widening to 32px from 640px. The page always fills at least the dynamic viewport height, and the sheet keeps an even 20px gutter above and below so its edges never touch the viewport and the builder stays above the fold.
 
-The spine sits 21px from the sheet's content edge; branches start at 44px, leaving the spine its own gutter. Branch rows are tight (16px between branches) while the slip and action are pushed to the foot with `margin-top: auto`, so the builder breathes in the middle and the payoff stays in thumb reach. The footer is sticky at the bottom and reserves the device safe-area inset.
+The spine sits 21px from the sheet's content edge; branches start at 44px, leaving the spine its own gutter. Branch rows are tight (12px between branches) while the slip and action are pushed to the foot with `margin-top: auto`, so the builder breathes in the middle and the payoff stays in thumb reach. The footer is sticky at the bottom, keeps 16px of inner bottom padding so the action never touches the sheet edge, and reserves the device safe-area inset.
+
+The landing page centres its hero between the masthead and the action: the eye, then the wordmark 24px below it, then a 25rem-wide serif line 12px below that. The action stays at the foot of the sheet, in thumb reach, rather than crowding the mark.
 
 At 320px the headline wraps to two lines and the poster scrolls vertically; no control ever scrolls sideways. Text fields and consequences reflow; the 44px language targets wrap below the masthead when the row cannot hold both.
 
 ## Elevation & Depth
 
-The world is flat paper with two lifted pieces. Depth comes from overlap and a soft directional shadow, never from glows or hard offset shadows.
+The world is flat paper with three lifted pieces: the sheet, the taped slip, and the tape strips. Depth comes from overlap and a soft directional shadow, never from glows or hard offset shadows.
 
+- **Sheet lift:** `0 2px 4px rgba(26, 26, 24, 0.10), 0 16px 36px rgba(26, 26, 24, 0.16)` under the sheet, which carries a 1px rule edge all around so it reads as a piece of paper taped to a wall.
 - **Slip lift:** `1px 2px 6px rgba(26, 26, 24, 0.09)` under the raised slip.
 - **Tape lift:** `0 1px 2px rgba(0, 0, 0, 0.06)` on the page tape; `0 1px 1px rgba(26, 26, 24, 0.05)` on the slip tape.
+- **Eye lift:** the landing eye casts a soft ink shadow (`--shadow-eye`, blurred 4.2px in the drawing's units) that leans away from the pointer, up to 6px horizontally and 4.5px vertically. At night the same layer becomes a faint paper glow centred on the eye (`--eye-shadow-shift` drops to 0). It collapses with the blink and rests under reduced motion.
 - **Paper grain:** an inline SVG fractal-noise tile at 13% opacity over a 55% layer, multiplied by the ground; it never sits above interactive text.
 - **Focus:** a 2px ink outline with 3px offset; the browser default ring is replaced everywhere.
 
 ## Shapes
 
-Almost nothing is rounded. Leaves are bare words, buttons are rectangles, the slip is a rectangle, and the page tape is a cut strip. The only radii are a 2px softening on highlighter marks and the full-round spine nodes — a 10px dot with a 3px paper ring. Rules are hand-made: the title underline is 212px wide, 3px thick, rotated -0.5°; the spine is 2px and rotated a quarter degree; the slip is rotated -0.45°; tape strips are rotated between 0.8° and -1.6°.
+Almost nothing is rounded. Leaves are bare words, buttons are rectangles, the slip is a rectangle, and the page tape is a cut strip that straddles the sheet's top edge, half above and half below. The only radii are a 2px softening on highlighter marks and the full-round spine nodes — a 10px dot with a 3px paper ring. Rules are hand-made: the title underline is 212px wide, 3px thick, rotated -0.5°; the spine is 2px and rotated a quarter degree; the slip is rotated -0.45°; tape strips are rotated between 0.8° and -1.6°.
 
 ## Components
+
+**Landing mark.** The drawn eye sits centred above the lowercase wordmark (152–200px wide). It is line art in `currentColor`, so it is ink on paper and paper on ink. The pupil follows a mouse or pen across the page (up to 9px horizontally, 6.5px vertically, in the drawing's own units), the whole mark casts a soft shadow that leans away from the pointer by day and a faint centred glow by night, and the lids blink on a 2.6–6s beat. Touch pointers do not drag the pupil, and `prefers-reduced-motion` stops all three motions while leaving the eye looking straight ahead. The eye is the brand mark, not the student: the live sentence remains the student's presence.
 
 **Topic headline.** A borderless textarea that reads as the poster's title. It wraps, grows with the content, caps at 120 characters, and refuses newlines. Empty, it shows a muted question; filled, it is full ink. The 212px hand rule below it is the field's only chrome. Focus is the global 2px ink ring.
 
 **Poster leaf.** A 44px-tall bare word button with a 6px horizontal pad. Hover adds a thin ink underline. Selected leaves get the 62% highlighter swipe, which extends 2px left and 6px right of the word, sits 1.15em tall, and draws in over 260ms. Blocked leaves are muted, struck through, still focusable, and explain themselves when activated.
 
-**Branch.** A green node on the spine, a 9.5px tracked-caps label, an optional quiet limit at the right, and a wrapped run of leaves. There is no rule under a branch heading; the spine is the only line.
+**Branch.** A black node on the spine, a 9.5px tracked-caps label in ink, an optional quiet limit at the right, and a wrapped run of leaves. There is no rule under a branch heading; the spine is the only line.
 
 **Refusal note.** Appears under the branch in Tiro italic rust at 12.5px, announced politely. It names the conflicting trait ("clashes with curious") rather than saying "invalid".
 
@@ -190,7 +201,11 @@ Almost nothing is rounded. Leaves are bare words, buttons are rectangles, the sl
 
 **Start button.** Full width, minimum 52px, ink fill, paper text, arrow at the right. Disabled, it is the same solid shape at 40% presence, with a plain-language hint below it; never a dashed outline.
 
+**Start transition.** Starting a session slides the landing sheet up and off the page, then the builder's taped sheet rises from the foot of the screen into place. The outgoing sheet takes 360ms with an accelerating ease; the incoming sheet takes 460ms on `--ease-draw`. Modifier-clicks still open the builder in a new tab, and reduced motion skips straight to it.
+
 **Language switcher.** Three 44px targets in the masthead row, current language in ink with a 2px underline, the others in ink-faint. It wraps below the masthead at narrow widths and never clips.
+
+**Theme toggle.** A 44px target at the left of the masthead, where the old "Pupil" stamp sat: a line-drawn crescent moon in muted ink when the sheet is light, a sun when it is dark. Hover lifts it to full ink; the label reads "Switch to dark mode" / "Switch to light mode" in the active language.
 
 ## Do's and Don'ts
 
@@ -208,7 +223,7 @@ Almost nothing is rounded. Leaves are bare words, buttons are rectangles, the sl
 
 - **Don't** introduce pills, chips, toggles, cards, or a rule under each branch; they turn the poster into a form.
 - **Don't** use rust for limits, counts, or emphasis; it is reserved for refusal.
-- **Don't** use an avatar, portrait, emoji, or mascot for the virtual student. The sentence is the presence.
+- **Don't** use an avatar, portrait, emoji, or mascot for the virtual student. The sentence is the presence; the landing eye is a brand mark, not the student's face.
 - **Don't** use a dashed outline or a drop-zone treatment for disabled buttons.
 - **Don't** rely on colour alone for selected, blocked, or error states; pair every state with a mark, strike, underline or text.
 - **Don't** add kickers, eyebrows, gradient text, glyph icons, hard offset shadows, or system display faces.

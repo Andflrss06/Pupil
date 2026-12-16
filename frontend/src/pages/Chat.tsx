@@ -1,46 +1,336 @@
-import { Link, useLocation } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-
-interface ChatState {
-  topic?: string
-  sentence?: string | null
-}
+import {
+  ApiError,
+  finishSession,
+  getErrorTranslationKey,
+  getSession,
+  sendMessage,
+  type SessionDetailResponse,
+} from '../api/client'
+import Composer from '../components/Composer'
+import LanguageSwitcher from '../components/LanguageSwitcher'
+import MessageList from '../components/MessageList'
+import ThemeToggle from '../components/ThemeToggle'
+import { type UiMessage } from '../components/ChatBubble'
+import { buildProfileSentence } from '../lib/profile'
 
 export default function Chat() {
-  const { t } = useTranslation()
-  const { state } = useLocation()
-  const { topic, sentence } = (state ?? {}) as ChatState
+  const { sessionId } = useParams<{ sessionId: string }>()
+  const { t, i18n } = useTranslation()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const initialIgnored = ((location.state as { materialsIgnored?: number } | null)?.materialsIgnored ?? 0)
+  const [showIgnoredNotice, setShowIgnoredNotice] = useState(initialIgnored > 0)
+
+  const [session, setSession] = useState<SessionDetailResponse | null>(null)
+  const [messages, setMessages] = useState<UiMessage[]>([])
+  const [turnCount, setTurnCount] = useState(0)
+  const [loading, setLoading] = useState(true)
+  const [loadErrorKey, setLoadErrorKey] = useState<string | null>(null)
+  const [notFound, setNotFound] = useState(false)
+
+  const [draft, setDraft] = useState('')
+  const [sending, setSending] = useState(false)
+  const [finishing, setFinishing] = useState(false)
+  const [actionErrorKey, setActionErrorKey] = useState<string | null>(null)
+
+  const loadSession = useCallback(async () => {
+    if (!sessionId) {
+      setNotFound(true)
+      setLoading(false)
+      return
+    }
+    setLoading(true)
+    setLoadErrorKey(null)
+    setNotFound(false)
+    try {
+      const data = await getSession(sessionId)
+      setSession(data)
+      setMessages(
+        data.messages.map((m) => ({
+          id: m.id,
+          role: m.role,
+          content: m.content,
+          status: 'sent',
+        })),
+      )
+      setTurnCount(data.turn_count)
+    } catch (error) {
+      if (error instanceof ApiError && (error.status === 404 || error.status === 403)) {
+        setNotFound(true)
+      } else {
+        setLoadErrorKey(getErrorTranslationKey(error))
+      }
+    } finally {
+      setLoading(false)
+    }
+  }, [sessionId])
+
+  useEffect(() => {
+    void loadSession()
+  }, [loadSession])
+
+  // Build the profile sentence in the session's own conversation language.
+  const profileSentence = useMemo(() => {
+    if (!session) return null
+    const sessionT = i18n.getFixedT(session.language)
+    return buildProfileSentence(session.trait_ids, sessionT, session.language)
+  }, [session, i18n])
+
+  async function submitContent(content: string, existingFailedId?: string) {
+    if (!sessionId || sending || finishing) return
+    const tempId = existingFailedId ?? `temp-${Date.now()}`
+
+    setSending(true)
+    setActionErrorKey(null)
+
+    if (existingFailedId) {
+      setMessages((prev) =>
+        prev.map((m) => (m.id === existingFailedId ? { ...m, status: 'sending' } : m)),
+      )
+    } else {
+      setMessages((prev) => [
+        ...prev,
+        { id: tempId, role: 'user', content, status: 'sending' },
+      ])
+      setDraft('')
+    }
+
+    try {
+      const reply = await sendMessage(sessionId, content)
+      setMessages((prev) => [
+        ...prev.map((m) => (m.id === tempId ? { ...m, status: 'sent' as const } : m)),
+        {
+          id: reply.id,
+          role: reply.role,
+          content: reply.content,
+          status: 'sent' as const,
+        },
+      ])
+      setTurnCount(reply.turn_count)
+    } catch (error) {
+      setMessages((prev) =>
+        prev.map((m) => (m.id === tempId ? { ...m, status: 'failed' } : m)),
+      )
+      // Keep the user's text in the composer so it is never lost on failure.
+      if (!existingFailedId) {
+        setDraft((current) => (current.trim().length === 0 ? content : current))
+      }
+      setActionErrorKey(getErrorTranslationKey(error))
+    } finally {
+      setSending(false)
+    }
+  }
+
+  function handleSend() {
+    const content = draft.trim()
+    if (!content) return
+    void submitContent(content)
+  }
+
+  function handleRetryMessage(message: UiMessage) {
+    if (draft.trim() === message.content.trim()) {
+      setDraft('')
+    }
+    void submitContent(message.content, message.id)
+  }
+
+  async function handleFinish() {
+    if (!sessionId || turnCount < 2 || sending || finishing) return
+    setFinishing(true)
+    setActionErrorKey(null)
+    try {
+      await finishSession(sessionId)
+      navigate(`/result/${sessionId}`)
+    } catch (error) {
+      setActionErrorKey(getErrorTranslationKey(error))
+      setFinishing(false)
+    }
+  }
+
+  if (loading) {
+    return (
+      <main className="paper-grain min-h-dvh bg-paper">
+        <div className="mx-auto flex min-h-dvh w-full max-w-sheet flex-col px-5 sm:px-8">
+          <header className="flex items-center justify-between gap-4 pt-5">
+            <ThemeToggle />
+            <LanguageSwitcher />
+          </header>
+          <p className="mt-16 font-serif text-[15px] italic text-[color:var(--ink-muted)]">
+            {t('chat.loading')}
+          </p>
+        </div>
+      </main>
+    )
+  }
+
+  if (notFound || loadErrorKey || !session) {
+    return (
+      <main className="paper-grain min-h-dvh bg-paper">
+        <div className="mx-auto flex min-h-dvh w-full max-w-sheet flex-col px-5 sm:px-8">
+          <header className="flex items-center justify-between gap-4 pt-5">
+            <ThemeToggle />
+            <LanguageSwitcher />
+          </header>
+          <div className="mt-14">
+            <h1 className="text-[28px] font-bold leading-tight text-ink">
+              {notFound ? t('chat.notFoundTitle') : t('chat.loadErrorTitle')}
+            </h1>
+            <div aria-hidden="true" className="title-rule" />
+            <p className="mt-4 max-w-[24rem] text-[15px] leading-relaxed text-[color:var(--ink-muted)]">
+              {notFound ? t('chat.notFoundBody') : t(loadErrorKey ?? 'errors.generic')}
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              {!notFound && (
+                <button
+                  type="button"
+                  onClick={() => void loadSession()}
+                  className="inline-flex min-h-[44px] items-center border border-ink px-4 text-[14px] font-semibold text-ink"
+                >
+                  {t('chat.retry')}
+                </button>
+              )}
+              <Link to="/" className="start-button max-w-xs">
+                <span>{t('chat.backHome')}</span>
+              </Link>
+            </div>
+          </div>
+        </div>
+      </main>
+    )
+  }
+
+  const isFinished = session.status === 'finished'
+  const canFinish = turnCount >= 2 && !sending && !finishing
 
   return (
     <main className="paper-grain min-h-dvh bg-paper">
-      <div className="mx-auto flex min-h-dvh w-full max-w-sheet flex-col px-5 sm:px-8">
-        <header className="pt-7">
-          <span className="stamp">{t('chat.title')}</span>
-          <h1 className="mt-4 text-[30px] font-bold leading-[1.08] tracking-[-0.02em] text-ink">
-            {topic || t('new.topicPlaceholder')}
+      <div className="mx-auto flex min-h-dvh w-full max-w-sheet flex-col px-5 sm:border-x sm:border-[color:var(--rule-soft)] sm:px-8">
+        <header className="border-b border-[color:var(--rule)] pb-4 pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Link
+              to="/"
+              className="inline-flex min-h-[44px] items-center text-[13px] font-semibold text-[color:var(--ink-muted)] underline decoration-1 underline-offset-4 hover:text-ink"
+            >
+              {t('chat.backHome')}
+            </Link>
+            <div className="flex items-center gap-3">
+              <ThemeToggle />
+              <LanguageSwitcher />
+            </div>
+          </div>
+
+          <h1 className="mt-2 text-[26px] font-bold leading-[1.1] tracking-[-0.02em] text-ink sm:text-[32px]">
+            {session.topic_title}
           </h1>
           <div aria-hidden="true" className="title-rule" />
+
+          {profileSentence && (
+            <p className="mt-2.5 font-serif text-[14.5px] italic leading-relaxed text-[color:var(--ink-muted)]">
+              {profileSentence.text}
+            </p>
+          )}
+
+          {showIgnoredNotice && initialIgnored > 0 && (
+            <div
+              role="status"
+              className="mt-3 flex items-center justify-between gap-2 border border-[color:var(--rule)] bg-[color:var(--paper-raised)] px-3 py-2 text-[12.5px] text-[color:var(--ink-muted)]"
+            >
+              <span>{t('chat.materialsIgnored', { count: initialIgnored })}</span>
+              <button
+                type="button"
+                onClick={() => setShowIgnoredNotice(false)}
+                className="inline-flex min-h-[44px] shrink-0 items-center px-2 font-semibold text-ink underline decoration-1 underline-offset-4"
+              >
+                {t('chat.dismiss')}
+              </button>
+            </div>
+          )}
         </header>
 
-        <div className="mt-8">
-          <p className="text-[9.5px] font-bold uppercase tracking-[0.17em] text-spine">
-            {t('new.sayBack')}
-          </p>
-          <p className="mt-2 max-w-[24rem] font-serif text-[17px] leading-relaxed text-ink">
-            {sentence}
-          </p>
-        </div>
+        <MessageList
+          messages={messages}
+          isTyping={sending}
+          onRetryMessage={handleRetryMessage}
+          retryDisabled={sending || finishing}
+        />
 
-        <div className="mt-auto pb-10 pt-12">
-          <p className="max-w-[22rem] text-[13px] leading-relaxed text-[color:var(--ink-muted)]">
-            {t('chat.next')}
-          </p>
-          <Link
-            to="/new"
-            className="mt-4 inline-flex min-h-[44px] items-center text-[14px] font-semibold text-ink underline decoration-2 underline-offset-4"
-          >
-            {t('chat.back')}
-          </Link>
+        <div className="sticky bottom-0 mt-auto pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 -top-4 bottom-0 bg-gradient-to-t from-paper via-[color:var(--paper-fade)] to-[color:var(--paper-clear)]"
+          />
+
+          <div className="relative space-y-2.5">
+            {actionErrorKey && (
+              <p
+                role="alert"
+                className="border border-[color:var(--alert)] bg-[color:var(--paper-raised)] px-3 py-2 text-[13px] leading-snug text-[color:var(--alert)]"
+              >
+                {t(actionErrorKey)}
+              </p>
+            )}
+
+            {isFinished ? (
+              <div className="border border-[color:var(--rule)] bg-[color:var(--paper-raised)] p-3.5 shadow-[1px_2px_6px_var(--shadow-slip)]">
+                <p className="font-serif text-[14.5px] italic text-ink">
+                  {t('chat.alreadyFinished')}
+                </p>
+                <Link to={`/result/${session.id}`} className="start-button mt-3">
+                  <span>{t('chat.viewResult')}</span>
+                  <svg aria-hidden="true" width="22" height="12" viewBox="0 0 22 12" fill="none">
+                    <path
+                      d="M1 6h18.5M15 1.5 20 6l-5 4.5"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </Link>
+              </div>
+            ) : (
+              <>
+                <Composer
+                  value={draft}
+                  onChange={setDraft}
+                  onSend={handleSend}
+                  disabled={sending || finishing}
+                />
+
+                <div className="flex flex-col gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => void handleFinish()}
+                    disabled={!canFinish}
+                    className="start-button"
+                  >
+                    <span>{finishing ? t('chat.finishing') : t('chat.finish')}</span>
+                    <svg aria-hidden="true" width="22" height="12" viewBox="0 0 22 12" fill="none">
+                      <path
+                        d="M1 6h18.5M15 1.5 20 6l-5 4.5"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </button>
+
+                  {turnCount < 2 && (
+                    <p
+                      aria-live="polite"
+                      className="text-center text-[11.5px] leading-tight text-[color:var(--ink-muted)]"
+                    >
+                      {t('chat.finishHint', { remaining: 2 - turnCount })}
+                    </p>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
         </div>
       </div>
     </main>

@@ -1,16 +1,22 @@
 /* Design tokens — every value the interface uses lives here. */
 :root {
+  color-scheme: light;
+
   /* Ground */
   --paper: #fbfaf4;
   --paper-raised: #fffdf7;
+  /* Two stops for the foot-of-page fade. */
+  --paper-fade: rgba(251, 250, 244, 0.96);
+  --paper-clear: rgba(251, 250, 244, 0);
 
   /* Ink */
   --ink: #1a1a18;
   --ink-muted: #5f5e58;
   --ink-faint: #6b6a63;
+  --underline: rgba(26, 26, 24, 0.35);
 
   /* Mark */
-  --spine: #3e7c59;
+  --spine: var(--ink);
   --highlight: #e8c63c;
   --highlight-wash: rgba(232, 198, 60, 0.62);
   --alert: #b0402f;
@@ -18,6 +24,16 @@
   /* Rules */
   --rule: rgba(26, 26, 24, 0.16);
   --rule-soft: rgba(26, 26, 24, 0.09);
+
+  /* Materials */
+  --tape: rgba(226, 214, 180, 0.72);
+  --shadow-slip: rgba(26, 26, 24, 0.09);
+  --shadow-eye: rgba(26, 26, 24, 0.26);
+  /* How far the eye's cast layer leans away from the pointer. */
+  --eye-shadow-shift: 1;
+  --shadow-sheet-near: rgba(26, 26, 24, 0.1);
+  --shadow-sheet-far: rgba(26, 26, 24, 0.16);
+  --shadow-sheet: 0 2px 4px var(--shadow-sheet-near), 0 16px 36px var(--shadow-sheet-far);
 
   /* Rhythm */
   --gap-1: 0.25rem;
@@ -31,4 +47,35 @@
   --ease-draw: cubic-bezier(0.22, 0.85, 0.18, 1);
   --draw-spine: 720ms;
   --draw-mark: 260ms;
+}
+
+/* Night: the same poster seen under a desk lamp. */
+.dark {
+  color-scheme: dark;
+
+  --paper: #14130f;
+  --paper-raised: #1e1c17;
+  --paper-fade: rgba(20, 19, 15, 0.96);
+  --paper-clear: rgba(20, 19, 15, 0);
+
+  --ink: #f2eee1;
+  --ink-muted: #b4b0a2;
+  --ink-faint: #928e81;
+  --underline: rgba(242, 238, 225, 0.4);
+
+  --highlight: #e8c63c;
+  --highlight-wash: rgba(232, 198, 60, 0.34);
+  --alert: #e07a63;
+
+  --rule: rgba(242, 238, 225, 0.2);
+  --rule-soft: rgba(242, 238, 225, 0.1);
+
+  --tape: rgba(126, 112, 78, 0.5);
+  --shadow-slip: rgba(0, 0, 0, 0.5);
+  /* At night the same layer becomes a faint paper glow, centred on the eye. */
+  --shadow-eye: rgba(242, 238, 225, 0.24);
+  --eye-shadow-shift: 0;
+  --shadow-sheet-near: rgba(0, 0, 0, 0.5);
+  --shadow-sheet-far: rgba(0, 0, 0, 0.65);
+  --shadow-sheet: 0 2px 4px var(--shadow-sheet-near), 0 18px 44px var(--shadow-sheet-far);
 }
