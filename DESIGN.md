@@ -99,7 +99,7 @@ components:
 
 **Creative North Star: "The Revision Wall Poster"**
 
-Pupil looks like the sheet a student pins above a desk: one hand-ruled spine, four branches of words, a highlighter for every choice, and a taped slip at the foot that says the student back to them. The interface is paper, ink, tape and one saturated mark. It is not a form, a chip picker, or an RPG character creator, and it never borrows their furniture.
+Pupil looks like the sheet a student pins above a desk: one hand-ruled spine, four branches of words, a highlighter for every choice, and a taped slip at the foot that says the student back to them. The interface is paper, ink, tape and one saturated mark. It is not a form, a chip picker, or an RPG character creator, and it never borrows their furniture. The landing page opens with the same hand: a single drawn eye, its pupil following the pointer, above the wordmark and a handwritten line.
 
 The world is built from materials that behave like stationery: a fine paper grain over the whole ground, slightly off-axis rules, a spine that draws down once on arrival, a slip rotated under tape. Typography splits the work: Mukta sets everything printed on the poster, Tiro Devanagari Hindi italic sets the handwritten annotations — the topic instruction, the live sentence, and the refusal note. Hindi is set in the same faces, never a system fallback.
 
@@ -152,6 +152,7 @@ Mukta's humanist forms hold Latin and Devanagari at the same rhythm, so the post
 
 ### Hierarchy
 
+- **Wordmark** (700, 40px, 1, -0.035em; 48px from 640px): the landing page's "Pupil" set directly under the eye.
 - **Display** (700, 32px, 1.05, -0.025em; 40px from 640px): the topic as a wrapping headline. It grows with its content instead of scrolling sideways.
 - **Title** (700, 15.5px/600 action): the primary button label and the strongest control voice.
 - **Body** (400, 15px, 1.25; 16px from 640px): trait leaves, with 44px rows so the words are comfortable to tap.
@@ -164,6 +165,8 @@ Mukta's humanist forms hold Latin and Devanagari at the same rhythm, so the post
 Mobile-first with a 390px reference. A single sheet is centred at a maximum width of 38rem and carries 20px side gutters, widening to 32px from 640px. The page always fills at least the dynamic viewport height, and the sheet keeps an even 20px gutter above and below so its edges never touch the viewport and the builder stays above the fold.
 
 The spine sits 21px from the sheet's content edge; branches start at 44px, leaving the spine its own gutter. Branch rows are tight (12px between branches) while the slip and action are pushed to the foot with `margin-top: auto`, so the builder breathes in the middle and the payoff stays in thumb reach. The footer is sticky at the bottom, keeps 16px of inner bottom padding so the action never touches the sheet edge, and reserves the device safe-area inset.
+
+The landing page centres its hero between the masthead and the action: the eye, then the wordmark 24px below it, then a 25rem-wide serif line 12px below that. The action stays at the foot of the sheet, in thumb reach, rather than crowding the mark.
 
 At 320px the headline wraps to two lines and the poster scrolls vertically; no control ever scrolls sideways. Text fields and consequences reflow; the 44px language targets wrap below the masthead when the row cannot hold both.
 
@@ -182,6 +185,8 @@ The world is flat paper with three lifted pieces: the sheet, the taped slip, and
 Almost nothing is rounded. Leaves are bare words, buttons are rectangles, the slip is a rectangle, and the page tape is a cut strip that straddles the sheet's top edge, half above and half below. The only radii are a 2px softening on highlighter marks and the full-round spine nodes — a 10px dot with a 3px paper ring. Rules are hand-made: the title underline is 212px wide, 3px thick, rotated -0.5°; the spine is 2px and rotated a quarter degree; the slip is rotated -0.45°; tape strips are rotated between 0.8° and -1.6°.
 
 ## Components
+
+**Landing mark.** The drawn eye sits centred above the wordmark (152–200px wide). It is line art in `currentColor`, so it is ink on paper and paper on ink. The pupil follows a mouse or pen across the page (up to 9px horizontally, 6.5px vertically, in the drawing's own units) and the lids blink on a 2.6–6s beat. Touch pointers do not drag the pupil, and `prefers-reduced-motion` stops both motions while leaving the eye looking straight ahead. The eye is the brand mark, not the student: the live sentence remains the student's presence.
 
 **Topic headline.** A borderless textarea that reads as the poster's title. It wraps, grows with the content, caps at 120 characters, and refuses newlines. Empty, it shows a muted question; filled, it is full ink. The 212px hand rule below it is the field's only chrome. Focus is the global 2px ink ring.
 
@@ -215,7 +220,7 @@ Almost nothing is rounded. Leaves are bare words, buttons are rectangles, the sl
 
 - **Don't** introduce pills, chips, toggles, cards, or a rule under each branch; they turn the poster into a form.
 - **Don't** use rust for limits, counts, or emphasis; it is reserved for refusal.
-- **Don't** use an avatar, portrait, emoji, or mascot for the virtual student. The sentence is the presence.
+- **Don't** use an avatar, portrait, emoji, or mascot for the virtual student. The sentence is the presence; the landing eye is a brand mark, not the student's face.
 - **Don't** use a dashed outline or a drop-zone treatment for disabled buttons.
 - **Don't** rely on colour alone for selected, blocked, or error states; pair every state with a mark, strike, underline or text.
 - **Don't** add kickers, eyebrows, gradient text, glyph icons, hard offset shadows, or system display faces.

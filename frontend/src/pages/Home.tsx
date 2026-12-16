@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import LanguageSwitcher from '../components/LanguageSwitcher'
+import PupilEye from '../components/PupilEye'
 import ThemeToggle from '../components/ThemeToggle'
 
 export default function Home() {
@@ -14,17 +15,19 @@ export default function Home() {
           <LanguageSwitcher />
         </header>
 
-        <div className="mt-12">
-          <h1 className="text-[32px] font-bold leading-[1.05] tracking-[-0.025em] text-ink sm:text-[40px]">
+        <section className="flex flex-1 flex-col items-center justify-center pb-8 pt-10 text-center">
+          <PupilEye className="w-[clamp(9.5rem,40vw,12.5rem)] text-ink" />
+
+          <h1 className="mt-6 text-[40px] font-bold leading-none tracking-[-0.035em] text-ink sm:text-[48px]">
             {t('home.title')}
           </h1>
-          <div aria-hidden="true" className="title-rule" />
-          <p className="mt-4 max-w-[23rem] text-[15px] leading-relaxed text-[color:var(--ink-muted)]">
+
+          <p className="mt-3 max-w-[25rem] text-balance font-serif text-[17px] italic leading-[1.55] text-[color:var(--ink-muted)] sm:text-[18.5px]">
             {t('home.body')}
           </p>
-        </div>
+        </section>
 
-        <div className="mt-auto pb-10 pt-12">
+        <div className="pb-10 pt-8">
           <Link to="/new" className="start-button">
             <span>{t('home.start')}</span>
             <svg aria-hidden="true" width="22" height="12" viewBox="0 0 22 12" fill="none">
