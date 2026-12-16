@@ -120,7 +120,12 @@ export default function Chat() {
     }
 
     try {
+      const startedAt = performance.now()
       const reply = await sendMessage(sessionId, content)
+      const remainingMs = 1500 - (performance.now() - startedAt)
+      if (remainingMs > 0) {
+        await new Promise((resolve) => window.setTimeout(resolve, remainingMs))
+      }
       setMessages((prev) => [
         ...prev.map((m) => (m.id === tempId ? { ...m, status: 'sent' as const } : m)),
         {
@@ -365,18 +370,27 @@ export default function Chat() {
                     type="button"
                     onClick={() => void handleFinish()}
                     disabled={!canFinish}
-                    className="start-button"
+                    aria-busy={finishing || undefined}
+                    className={`start-button ${finishing ? 'is-loading' : ''}`}
                   >
                     <span>{finishing ? t('chat.finishing') : t('chat.finish')}</span>
-                    <svg aria-hidden="true" width="22" height="12" viewBox="0 0 22 12" fill="none">
-                      <path
-                        d="M1 6h18.5M15 1.5 20 6l-5 4.5"
-                        stroke="currentColor"
-                        strokeWidth="1.6"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
+                    {finishing ? (
+                      <span className="inline-flex items-center gap-1" aria-hidden="true">
+                        <span className="typing-dot h-1.5 w-1.5 rounded-full bg-paper" />
+                        <span className="typing-dot typing-dot-2 h-1.5 w-1.5 rounded-full bg-paper" />
+                        <span className="typing-dot typing-dot-3 h-1.5 w-1.5 rounded-full bg-paper" />
+                      </span>
+                    ) : (
+                      <svg aria-hidden="true" width="22" height="12" viewBox="0 0 22 12" fill="none">
+                        <path
+                          d="M1 6h18.5M15 1.5 20 6l-5 4.5"
+                          stroke="currentColor"
+                          strokeWidth="1.6"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    )}
                   </button>
 
                   {turnCount < 2 && (
