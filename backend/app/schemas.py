@@ -41,6 +41,12 @@ class MaterialUploadOut(BaseModel):
     error_code: str | None = None
 
 
+class TranscribeOut(BaseModel):
+    """Response body for POST /api/transcribe."""
+
+    text: str
+
+
 class SessionMaterialOut(BaseModel):
     """Public material summary attached to a session (never exposes raw text)."""
 

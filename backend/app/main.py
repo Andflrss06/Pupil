@@ -12,7 +12,7 @@ from app.config import settings
 from app.db import create_db_and_tables, engine
 from app.gemini_client import GeminiClientError
 from app.models import Material, utc_now
-from app.routers import health, materials, progress, sessions, traits
+from app.routers import health, materials, progress, sessions, traits, transcribe
 
 
 def _cleanup_stale_materials() -> None:
@@ -64,3 +64,4 @@ app.include_router(traits.router)
 app.include_router(materials.router)
 app.include_router(sessions.router)
 app.include_router(progress.router)
+app.include_router(transcribe.router)

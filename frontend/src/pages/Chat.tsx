@@ -10,11 +10,18 @@ import {
   type SessionDetailResponse,
 } from '../api/client'
 import Composer from '../components/Composer'
+import {
+  DoodleErrorIcon,
+  DoodleMicActiveIcon,
+  DoodleMicIcon,
+} from '../components/DoodleIcons'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 import MessageList from '../components/MessageList'
 import ThemeToggle from '../components/ThemeToggle'
 import { type UiMessage } from '../components/ChatBubble'
+import { useVoiceRecorder } from '../hooks/useVoiceRecorder'
 import { buildProfileSentence } from '../lib/profile'
+import { useSound } from '../lib/sound'
 
 export default function Chat() {
   const { sessionId } = useParams<{ sessionId: string }>()
@@ -35,6 +42,19 @@ export default function Chat() {
   const [sending, setSending] = useState(false)
   const [finishing, setFinishing] = useState(false)
   const [actionErrorKey, setActionErrorKey] = useState<string | null>(null)
+  const { playSound } = useSound()
+
+  const handleVoiceTranscript = useCallback((transcript: string) => {
+    setDraft((prev) => (prev.trim() ? `${prev.trimEnd()} ${transcript}` : transcript))
+  }, [])
+
+  const {
+    supported: voiceSupported,
+    voiceState,
+    levels: waveformLevels,
+    errorKey: voiceErrorKey,
+    toggleRecording,
+  } = useVoiceRecorder({ onTranscript: handleVoiceTranscript })
 
   const loadSession = useCallback(async () => {
     if (!sessionId) {
@@ -83,6 +103,7 @@ export default function Chat() {
     if (!sessionId || sending || finishing) return
     const tempId = existingFailedId ?? `temp-${Date.now()}`
 
+    playSound('iSend')
     setSending(true)
     setActionErrorKey(null)
 
@@ -99,7 +120,12 @@ export default function Chat() {
     }
 
     try {
+      const startedAt = performance.now()
       const reply = await sendMessage(sessionId, content)
+      const remainingMs = 1500 - (performance.now() - startedAt)
+      if (remainingMs > 0) {
+        await new Promise((resolve) => window.setTimeout(resolve, remainingMs))
+      }
       setMessages((prev) => [
         ...prev.map((m) => (m.id === tempId ? { ...m, status: 'sent' as const } : m)),
         {
@@ -110,6 +136,7 @@ export default function Chat() {
         },
       ])
       setTurnCount(reply.turn_count)
+      playSound('chatAnswer')
     } catch (error) {
       setMessages((prev) =>
         prev.map((m) => (m.id === tempId ? { ...m, status: 'failed' } : m)),
@@ -143,7 +170,7 @@ export default function Chat() {
     setActionErrorKey(null)
     try {
       await finishSession(sessionId)
-      navigate(`/result/${sessionId}`)
+      navigate(`/result/${sessionId}`, { state: { fromFinish: true } })
     } catch (error) {
       setActionErrorKey(getErrorTranslationKey(error))
       setFinishing(false)
@@ -264,12 +291,12 @@ export default function Chat() {
           />
 
           <div className="relative space-y-2.5">
-            {actionErrorKey && (
+            {(actionErrorKey || voiceErrorKey) && (
               <p
                 role="alert"
                 className="border border-[color:var(--alert)] bg-[color:var(--paper-raised)] px-3 py-2 text-[13px] leading-snug text-[color:var(--alert)]"
               >
-                {t(actionErrorKey)}
+                {t(actionErrorKey ?? voiceErrorKey ?? 'errors.generic')}
               </p>
             )}
 
@@ -298,6 +325,44 @@ export default function Chat() {
                   onChange={setDraft}
                   onSend={handleSend}
                   disabled={sending || finishing}
+                  isRecording={voiceState === 'recording'}
+                  isTranscribing={voiceState === 'transcribing'}
+                  waveformLevels={waveformLevels}
+                  micSlot={
+                    voiceSupported ? (
+                      <button
+                        type="button"
+                        onClick={toggleRecording}
+                        disabled={sending || finishing || voiceState === 'transcribing'}
+                        aria-pressed={voiceState === 'recording'}
+                        aria-label={
+                          voiceState === 'recording'
+                            ? t('voice.stop')
+                            : voiceState === 'error'
+                              ? t('voice.errorLabel')
+                              : t('voice.start')
+                        }
+                        title={
+                          voiceState === 'recording' ? t('voice.stop') : t('voice.start')
+                        }
+                        className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center border transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                          voiceState === 'error'
+                            ? 'mic-shake border-[color:var(--alert)] text-[color:var(--alert)]'
+                            : voiceState === 'recording'
+                              ? 'border-ink bg-ink text-paper'
+                              : 'border-[color:var(--rule)] text-ink hover:border-ink'
+                        }`}
+                      >
+                        {voiceState === 'error' ? (
+                          <DoodleErrorIcon />
+                        ) : voiceState === 'recording' ? (
+                          <DoodleMicActiveIcon />
+                        ) : (
+                          <DoodleMicIcon />
+                        )}
+                      </button>
+                    ) : null
+                  }
                 />
 
                 <div className="flex flex-col gap-1.5">
@@ -305,18 +370,27 @@ export default function Chat() {
                     type="button"
                     onClick={() => void handleFinish()}
                     disabled={!canFinish}
-                    className="start-button"
+                    aria-busy={finishing || undefined}
+                    className={`start-button ${finishing ? 'is-loading' : ''}`}
                   >
                     <span>{finishing ? t('chat.finishing') : t('chat.finish')}</span>
-                    <svg aria-hidden="true" width="22" height="12" viewBox="0 0 22 12" fill="none">
-                      <path
-                        d="M1 6h18.5M15 1.5 20 6l-5 4.5"
-                        stroke="currentColor"
-                        strokeWidth="1.6"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
+                    {finishing ? (
+                      <span className="inline-flex items-center gap-1" aria-hidden="true">
+                        <span className="typing-dot h-1.5 w-1.5 rounded-full bg-paper" />
+                        <span className="typing-dot typing-dot-2 h-1.5 w-1.5 rounded-full bg-paper" />
+                        <span className="typing-dot typing-dot-3 h-1.5 w-1.5 rounded-full bg-paper" />
+                      </span>
+                    ) : (
+                      <svg aria-hidden="true" width="22" height="12" viewBox="0 0 22 12" fill="none">
+                        <path
+                          d="M1 6h18.5M15 1.5 20 6l-5 4.5"
+                          stroke="currentColor"
+                          strokeWidth="1.6"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    )}
                   </button>
 
                   {turnCount < 2 && (

@@ -101,6 +101,17 @@
     "toDark": "Cambiar a modo oscuro",
     "toLight": "Cambiar a modo claro"
   },
+  "sound": {
+    "mute": "Silenciar efectos de sonido",
+    "unmute": "Activar efectos de sonido"
+  },
+  "voice": {
+    "start": "Hablar por el micrófono",
+    "stop": "Detener grabación",
+    "listening": "Escuchando...",
+    "transcribing": "Transcribiendo audio...",
+    "errorLabel": "No se entendió el audio"
+  },
   "home": {
     "title": "Pupil",
     "body": "Explica un tema a un estudiante que todavía no lo sabe.",
@@ -191,6 +202,9 @@
     "file_too_large": "Ese archivo supera el límite de 15 MB.",
     "unsupported_file_type": "Tipo de archivo no compatible. Prueba PDF, DOCX, PPTX, TXT, MD, imagen o audio.",
     "extraction_failed": "No se pudo leer texto de este archivo.",
+    "transcription_unclear": "No se entendió el audio. Intenta hablar de nuevo.",
+    "mic_permission": "Se denegó el permiso del micrófono. Actívalo o escribe tu respuesta.",
+    "mic_unsupported": "La grabación de voz no es compatible con este navegador.",
     "generic": "Algo salió mal. Inténtalo de nuevo."
   }
 }
