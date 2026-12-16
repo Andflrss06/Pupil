@@ -106,7 +106,7 @@ export default function Home() {
         <section className="flex flex-col items-center pb-8 pt-10 text-center">
           <PupilEye className="w-[clamp(9.5rem,40vw,12.5rem)] text-ink" />
 
-          <h1 className="mt-6 text-[40px] font-bold lowercase leading-none tracking-[-0.035em] text-ink sm:text-[48px]">
+          <h1 className="mt-6 font-display text-[40px] font-bold lowercase leading-none tracking-[-0.035em] text-ink sm:text-[48px]">
             {t('home.title')}
           </h1>
 
