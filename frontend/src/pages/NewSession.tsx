@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { PointerEvent as ReactPointerEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
@@ -49,6 +50,24 @@ export default function NewSession() {
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const titleRef = useRef<HTMLTextAreaElement>(null)
+  const cardRef = useRef<HTMLDivElement>(null)
+
+  const handleCardPointerMove = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    const card = cardRef.current
+    if (!card) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const rect = card.getBoundingClientRect()
+    const x = (event.clientX - rect.left) / rect.width - 0.5
+    const y = (event.clientY - rect.top) / rect.height - 0.5
+    // Shadow falls away from the cursor, like a light hovering above the card.
+    const shiftX = -x * 18
+    const shiftY = -y * 18 + 8
+    card.style.boxShadow = `${shiftX.toFixed(1)}px ${shiftY.toFixed(1)}px 10px -2px var(--shadow-sheet-near), ${(shiftX * 1.6).toFixed(1)}px ${(shiftY * 1.6 + 14).toFixed(1)}px 36px -8px var(--shadow-sheet-far)`
+  }, [])
+
+  const resetCardShadow = useCallback(() => {
+    cardRef.current?.style.removeProperty('box-shadow')
+  }, [])
 
   const loadTraits = useCallback(async (lang: SessionLanguage) => {
     setTraitsLoading(true)
@@ -155,14 +174,20 @@ export default function NewSession() {
   }
 
   return (
-    <main className="paper-grain min-h-dvh bg-paper">
-      <div className="relative mx-auto flex min-h-dvh w-full max-w-sheet flex-col px-5 sm:border-x sm:border-[color:var(--rule-soft)] sm:px-8">
+    <main className="paper-grain flex min-h-dvh items-center justify-center overflow-clip bg-paper p-4 sm:p-6">
+      <div
+        ref={cardRef}
+        onPointerMove={handleCardPointerMove}
+        onPointerLeave={resetCardShadow}
+        className="sheet-enter relative flex max-h-[calc(100dvh-2rem)] w-full max-w-sheet flex-col border border-[color:var(--rule)] bg-paper [box-shadow:var(--shadow-sheet)] transition-shadow duration-200 ease-out sm:max-h-[calc(100dvh-3rem)]"
+      >
         <span
           aria-hidden="true"
-          className="absolute left-1/2 top-0 h-[18px] w-24 -translate-x-1/2 -rotate-[1.6deg] bg-[color:var(--tape)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
+          className="pointer-events-none absolute left-1/2 -top-[9px] z-10 h-[18px] w-24 -translate-x-1/2 -rotate-[1.6deg] bg-[color:var(--tape)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
         />
 
-        <header className="pt-3">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pb-4 sm:px-8">
+        <header className="pt-5">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
             <Link
               to="/"
@@ -211,7 +236,7 @@ export default function NewSession() {
 
         <MaterialUploader items={materials} onChange={setMaterials} />
 
-        <div className="relative mt-5">
+        <div className="relative mt-3">
           {traitsLoading && !traitsData ? (
             <p className="py-6 font-serif text-[14px] italic text-[color:var(--ink-muted)]">
               {t('builder.loading')}
@@ -233,7 +258,7 @@ export default function NewSession() {
                 aria-hidden="true"
                 className="spine-line absolute bottom-0 left-[21px] top-2 w-[2px] rounded-full bg-spine sm:left-[21px]"
               />
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {traitsData.categories.map((category) => (
                   <TraitBranch
                     key={category.id}
@@ -249,7 +274,7 @@ export default function NewSession() {
           ) : null}
         </div>
 
-        <div className="sticky bottom-0 mt-auto pb-[env(safe-area-inset-bottom)] pt-6">
+        <div className="sticky bottom-0 mt-auto pb-[calc(1rem_+_env(safe-area-inset-bottom))] pt-4">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 -top-1 bottom-0 bg-gradient-to-t from-paper via-[color:var(--paper-fade)] to-[color:var(--paper-clear)]"
@@ -291,6 +316,7 @@ export default function NewSession() {
               {submitError ?? (ready ? '' : t('new.startHint'))}
             </p>
           </div>
+        </div>
         </div>
       </div>
     </main>

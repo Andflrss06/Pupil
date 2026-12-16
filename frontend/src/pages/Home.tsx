@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   getErrorTranslationKey,
@@ -7,14 +7,22 @@ import {
   type SessionListItem,
 } from '../api/client'
 import LanguageSwitcher from '../components/LanguageSwitcher'
+import PupilEye from '../components/PupilEye'
 import ThemeToggle from '../components/ThemeToggle'
 import { buildProfileSentence } from '../lib/profile'
 
 const PAGE_SIZE = 20
 
+/** Kept just under the `sheet-slide-out` animation in `styles/index.css`. */
+const SLIDE_MS = 340
+
 export default function Home() {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? 'en'
+  const navigate = useNavigate()
+
+  const [leaving, setLeaving] = useState(false)
+  const timer = useRef<number | undefined>(undefined)
 
   const [sessions, setSessions] = useState<SessionListItem[]>([])
   const [loading, setLoading] = useState(true)
@@ -37,6 +45,28 @@ export default function Home() {
   useEffect(() => {
     void loadSessions()
   }, [loadSessions])
+
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+
+  const start = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    // Keep the link's normal behaviour for new tabs, middle-clicks and for
+    // readers who asked for reduced motion.
+    if (
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      event.button !== 0 ||
+      leaving ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return
+    }
+
+    event.preventDefault()
+    setLeaving(true)
+    timer.current = window.setTimeout(() => navigate('/new'), SLIDE_MS)
+  }
 
   function formatDate(iso: string): string {
     try {
@@ -63,23 +93,29 @@ export default function Home() {
 
   return (
     <main className="paper-grain min-h-dvh bg-paper">
-      <div className="mx-auto flex min-h-dvh w-full max-w-sheet flex-col px-5 sm:px-8">
+      <div
+        className={`home-sheet mx-auto flex min-h-dvh w-full max-w-sheet flex-col px-5 sm:px-8 ${
+          leaving ? 'is-leaving' : ''
+        }`}
+      >
         <header className="flex items-center justify-between gap-4 pt-7">
           <ThemeToggle />
           <LanguageSwitcher />
         </header>
 
-        <div className="mt-10">
-          <h1 className="text-[32px] font-bold leading-[1.05] tracking-[-0.025em] text-ink sm:text-[40px]">
+        <section className="flex flex-col items-center pb-8 pt-10 text-center">
+          <PupilEye className="w-[clamp(9.5rem,40vw,12.5rem)] text-ink" />
+
+          <h1 className="mt-6 text-[40px] font-bold lowercase leading-none tracking-[-0.035em] text-ink sm:text-[48px]">
             {t('home.title')}
           </h1>
-          <div aria-hidden="true" className="title-rule" />
-          <p className="mt-4 max-w-[23rem] text-[15px] leading-relaxed text-[color:var(--ink-muted)]">
+
+          <p className="mt-3 max-w-[25rem] text-balance font-serif text-[17px] italic leading-[1.55] text-[color:var(--ink-muted)] sm:text-[18.5px]">
             {t('home.body')}
           </p>
-        </div>
+        </section>
 
-        <section aria-labelledby="home-sessions-heading" className="mt-8 flex-1">
+        <section aria-labelledby="home-sessions-heading" className="mt-2 flex-1">
           <h2 id="home-sessions-heading" className="stamp">
             {t('home.recentHeading')}
           </h2>
@@ -155,8 +191,8 @@ export default function Home() {
           )}
         </section>
 
-        <div className="sticky bottom-0 mt-auto pb-[max(2rem,env(safe-area-inset-bottom))] pt-8">
-          <Link to="/new" className="start-button">
+        <div className="sticky bottom-0 mt-auto bg-paper pb-[max(2rem,env(safe-area-inset-bottom))] pt-8">
+          <Link to="/new" className="start-button" onClick={start}>
             <span>{t('home.start')}</span>
             <svg aria-hidden="true" width="22" height="12" viewBox="0 0 22 12" fill="none">
               <path
