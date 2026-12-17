@@ -150,6 +150,7 @@ class EvaluationOut(BaseModel):
     summary: str
     suggested_next: str | None
     created_at: datetime
+    evaluated_with_fallback: bool = False
 
 
 class SessionListItemOut(BaseModel):

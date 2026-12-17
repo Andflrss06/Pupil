@@ -13,6 +13,7 @@ logger = logging.getLogger(__name__)
 
 MAX_HISTORY_MESSAGES = 20
 REQUEST_TIMEOUT_MS = 30_000
+EVAL_TIMEOUT_MS = 30_000
 OPENING_TIMEOUT_MS = 10_000  # Gemini API enforces a 10s minimum server-side deadline.
 
 
@@ -117,7 +118,9 @@ def _generate_with_retry(
             last_exc = exc
             logger.warning("Gemini %s APIError attempt %d: code=%s", op_name, attempt + 1, exc.code)
             if attempt == 0 and _is_transient_error(exc):
-                delay = retry_delay_s if retry_delay_s is not None else (2.0 if _is_rate_limit_error(exc) else 1.5)
+                # Wait 2.5s after 429 or 504 (Deadline Exceeded) before retrying.
+                default_delay = 2.5 if (_is_rate_limit_error(exc) or exc.code == 504) else 1.5
+                delay = retry_delay_s if retry_delay_s is not None else default_delay
                 time.sleep(delay)
                 continue
             if _is_rate_limit_error(exc):
@@ -203,16 +206,12 @@ def chat_reply(
     )
 
 
-def evaluate(system_instruction: str, evaluation_input: str) -> EvaluationLLMOut:
-    """Run structured JSON evaluation with GEMINI_MODEL_EVAL and validate via Pydantic."""
-    model_name = settings.eval_model
-    if not model_name:
-        raise GeminiClientError(
-            status_code=503,
-            code="ai_unavailable",
-            detail="GEMINI_MODEL_EVAL / GEMINI_MODEL is not configured on the server",
-        )
-
+def _evaluate_with_model(
+    model_name: str,
+    system_instruction: str,
+    evaluation_input: str,
+) -> EvaluationLLMOut:
+    """Run structured JSON evaluation with a specific Gemini model and validate via Pydantic."""
     config = types.GenerateContentConfig(
         system_instruction=system_instruction,
         response_mime_type="application/json",
@@ -227,6 +226,7 @@ def evaluate(system_instruction: str, evaluation_input: str) -> EvaluationLLMOut
             contents=evaluation_input,
             config=config,
             op_name="evaluate",
+            timeout_ms=EVAL_TIMEOUT_MS,
         )
         try:
             return EvaluationLLMOut.model_validate_json(raw_json)
@@ -239,6 +239,39 @@ def evaluate(system_instruction: str, evaluation_input: str) -> EvaluationLLMOut
         code="ai_bad_output",
         detail="AI returned invalid evaluation format. Please try again.",
     ) from last_exc
+
+
+def evaluate(system_instruction: str, evaluation_input: str) -> tuple[EvaluationLLMOut, bool]:
+    """
+    Run structured JSON evaluation with GEMINI_MODEL_EVAL (2 attempts with 30s timeout).
+    If both fail with a transient/504/429 error, fall back to GEMINI_MODEL (faster model).
+    Returns (EvaluationLLMOut, evaluated_with_fallback).
+    """
+    primary_model = settings.eval_model
+    if not primary_model:
+        raise GeminiClientError(
+            status_code=503,
+            code="ai_unavailable",
+            detail="GEMINI_MODEL_EVAL / GEMINI_MODEL is not configured on the server",
+        )
+
+    try:
+        return _evaluate_with_model(primary_model, system_instruction, evaluation_input), False
+    except GeminiClientError as primary_exc:
+        fallback_model = settings.GEMINI_MODEL.strip()
+        if (
+            primary_exc.code in ("ai_unavailable", "ai_rate_limited")
+            and fallback_model
+            and fallback_model != primary_model
+        ):
+            logger.warning(
+                "Primary eval model %s failed (%s); falling back to %s",
+                primary_model,
+                primary_exc.code,
+                fallback_model,
+            )
+            return _evaluate_with_model(fallback_model, system_instruction, evaluation_input), True
+        raise
 
 
 def extract_from_bytes(

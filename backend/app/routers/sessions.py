@@ -596,7 +596,7 @@ def finish_session(
         study_digest=study_digest,
     )
 
-    result = gemini_client.evaluate(system_instruction, evaluation_input)
+    result, used_fallback = gemini_client.evaluate(system_instruction, evaluation_input)
 
     evaluation = Evaluation(
         session_id=db_session.id,
@@ -631,4 +631,5 @@ def finish_session(
         summary=evaluation.summary,
         suggested_next=evaluation.suggested_next,
         created_at=evaluation.created_at,
+        evaluated_with_fallback=used_fallback,
     )
