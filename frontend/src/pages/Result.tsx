@@ -104,6 +104,7 @@ export default function Result() {
       retryingLoadRef.current = false
       frame = window.requestAnimationFrame(() => errorHeadingRef.current?.focus())
     } else if (focusedResultRef.current !== sessionId) {
+      retryingLoadRef.current = false
       focusedResultRef.current = sessionId ?? null
       frame = window.requestAnimationFrame(() => resultHeadingRef.current?.focus())
     }

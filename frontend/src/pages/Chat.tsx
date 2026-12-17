@@ -209,6 +209,7 @@ export default function Chat() {
       retryingLoadRef.current = false
       frame = window.requestAnimationFrame(() => errorHeadingRef.current?.focus())
     } else if (focusedChatSessionRef.current !== sessionId) {
+      retryingLoadRef.current = false
       focusedChatSessionRef.current = sessionId ?? null
       frame = window.requestAnimationFrame(() => chatHeadingRef.current?.focus())
     }
@@ -263,6 +264,7 @@ export default function Chat() {
         },
       ])
       setTurnCount(reply.turn_count)
+      setFailedMessageFocusId(null)
       playSound('chatAnswer')
     } catch (error) {
       setMessages((prev) =>
@@ -603,6 +605,7 @@ export default function Chat() {
             {(actionErrorKey || voiceErrorKey) && (
               <p
                 role="alert"
+                aria-live="assertive"
                 className="border border-[color:var(--alert)] bg-[color:var(--paper-raised)] px-3 py-2 text-[13px] leading-snug text-[color:var(--alert)]"
               >
                 {t(actionErrorKey ?? voiceErrorKey ?? 'errors.generic')}
