@@ -1,6 +1,7 @@
 import logging
 from uuid import UUID, uuid4
 
+from deep_translator import GoogleTranslator, MyMemoryTranslator
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import JSONResponse
 from sqlmodel import Session as DBSession
@@ -702,30 +703,72 @@ def translate_session_evaluation(
             suggested_next=cached.suggested_next,
         )
 
-    sys_instr, payload = build_evaluation_translation_prompt(
-        strengths=evaluation.strengths,
-        gaps=evaluation.gaps,
-        summary=evaluation.summary,
-        suggested_next=evaluation.suggested_next,
-        target_language=lang,
+    # Batch all fields into one translation request to avoid rate limits.
+    sep = "\n|||\n"
+    texts: list[str] = [evaluation.summary, *evaluation.strengths, *evaluation.gaps]
+    if evaluation.suggested_next:
+        texts.append(evaluation.suggested_next)
+    joined = sep.join(texts)
+
+    _MYMEMORY_LANG = {"en": "en-US", "es": "es-ES", "hi": "hi-IN"}
+    translated_joined: str | None = None
+    try:
+        translated_joined = GoogleTranslator(source=db_session.language, target=lang).translate(joined)
+    except Exception as exc:
+        logger.warning("GoogleTranslator failed: %s", type(exc).__name__)
+
+    if not translated_joined:
+        try:
+            src_mm = _MYMEMORY_LANG.get(db_session.language, "en-US")
+            tgt_mm = _MYMEMORY_LANG.get(lang, "en-US")
+            mm = MyMemoryTranslator(source=src_mm, target=tgt_mm)
+            mm_parts = [mm.translate(t[:480]) or t for t in texts]
+            translated_joined = sep.join(mm_parts)
+        except Exception as exc:
+            logger.warning("MyMemoryTranslator failed: %s", type(exc).__name__)
+
+    if not translated_joined:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Translation service is temporarily unavailable.",
+        )
+
+    parts = [p.strip() for p in translated_joined.split("|||")]
+    if len(parts) != len(texts):
+        parts = [p.strip() for p in translated_joined.splitlines() if p.strip()]
+
+    def _pick(idx: int, fallback: str) -> str:
+        return parts[idx] if idx < len(parts) and parts[idx] else fallback
+
+    translated_summary = _pick(0, evaluation.summary)
+    s_start = 1
+    g_start = s_start + len(evaluation.strengths)
+    translated_strengths = [
+        _pick(s_start + i, item) for i, item in enumerate(evaluation.strengths)
+    ]
+    translated_gaps = [
+        _pick(g_start + i, gap) for i, gap in enumerate(evaluation.gaps)
+    ]
+    n_idx = g_start + len(evaluation.gaps)
+    translated_next = (
+        _pick(n_idx, evaluation.suggested_next) if evaluation.suggested_next else None
     )
-    translated = gemini_client.translate_evaluation(sys_instr, payload)
 
     row = EvaluationTranslation(
         evaluation_id=evaluation.id,
         language=lang,
-        strengths=translated.strengths,
-        gaps=translated.gaps,
-        summary=translated.summary,
-        suggested_next=translated.suggested_next,
+        strengths=translated_strengths,
+        gaps=translated_gaps,
+        summary=translated_summary,
+        suggested_next=translated_next,
     )
     db.add(row)
     db.commit()
 
     return EvaluationTranslationOut(
         language=lang,
-        strengths=translated.strengths,
-        gaps=translated.gaps,
-        summary=translated.summary,
-        suggested_next=translated.suggested_next,
+        strengths=translated_strengths,
+        gaps=translated_gaps,
+        summary=translated_summary,
+        suggested_next=translated_next,
     )
