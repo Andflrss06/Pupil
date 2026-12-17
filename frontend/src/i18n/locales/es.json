@@ -184,6 +184,7 @@
   "result": {
     "title": "Evaluación",
     "loading": "Cargando tu evaluación...",
+    "translating": "Traduciendo evaluación...",
     "loadErrorTitle": "No se pudo cargar la evaluación",
     "totalScore": "Puntuación total",
     "scoreMeaning": "Qué tan bien enseñaría tu explicación a este estudiante, sobre 100.",

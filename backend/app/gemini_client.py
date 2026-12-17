@@ -7,7 +7,11 @@ from google.genai.errors import APIError
 from pydantic import ValidationError
 
 from app.config import settings
-from app.schemas import EvaluationLLMOut, MaterialDigestLLMOut
+from app.schemas import (
+    EvaluationLLMOut,
+    EvaluationTranslationLLMOut,
+    MaterialDigestLLMOut,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -345,4 +349,46 @@ def build_materials_digest(system_instruction: str, input_text: str) -> Material
         status_code=502,
         code="ai_bad_output",
         detail="AI returned invalid digest format",
+    ) from last_exc
+
+
+def translate_evaluation(
+    system_instruction: str,
+    payload: str,
+) -> EvaluationTranslationLLMOut:
+    """Translate an existing evaluation into another language using the fast chat model."""
+    model_name = settings.GEMINI_MODEL.strip() or settings.eval_model
+    if not model_name:
+        raise GeminiClientError(
+            status_code=503,
+            code="ai_unavailable",
+            detail="GEMINI_MODEL is not configured on the server",
+        )
+
+    config = types.GenerateContentConfig(
+        system_instruction=system_instruction,
+        response_mime_type="application/json",
+        response_schema=EvaluationTranslationLLMOut,
+        temperature=0.1,
+    )
+
+    last_exc: Exception | None = None
+    for parse_attempt in range(2):
+        raw_json = _generate_with_retry(
+            model_name=model_name,
+            contents=payload,
+            config=config,
+            op_name="translate_evaluation",
+            timeout_ms=25_000,
+        )
+        try:
+            return EvaluationTranslationLLMOut.model_validate_json(raw_json)
+        except ValidationError as exc:
+            last_exc = exc
+            logger.warning("Gemini translate_evaluation JSON validation failed attempt %d", parse_attempt + 1)
+
+    raise GeminiClientError(
+        status_code=502,
+        code="ai_bad_output",
+        detail="AI returned invalid translation format",
     ) from last_exc

@@ -76,6 +76,22 @@ class Evaluation(SQLModel, table=True):
     )
 
 
+class EvaluationTranslation(SQLModel, table=True):
+    """Cached translation of an Evaluation into another UI language (en/es/hi)."""
+
+    id: UUID = Field(default_factory=uuid4, primary_key=True)
+    evaluation_id: UUID = Field(foreign_key="evaluation.id", index=True)
+    language: str = Field(max_length=5, index=True)
+    strengths: list[str] = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
+    gaps: list[str] = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
+    summary: str
+    suggested_next: str | None = Field(default=None)
+    created_at: datetime = Field(
+        default_factory=utc_now,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+
+
 class Material(SQLModel, table=True):
     """Uploaded study material whose extracted text is attached to a session."""
 

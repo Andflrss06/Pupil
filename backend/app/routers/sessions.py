@@ -1,7 +1,7 @@
 import logging
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import JSONResponse
 from sqlmodel import Session as DBSession
 from sqlmodel import func, select
@@ -10,9 +10,19 @@ from app import gemini_client
 from app.config import settings
 from app.db import get_session
 from app.deps import get_device
-from app.models import Device, Evaluation, Material, Message, Session, SessionContext, utc_now
+from app.models import (
+    Device,
+    Evaluation,
+    EvaluationTranslation,
+    Material,
+    Message,
+    Session,
+    SessionContext,
+    utc_now,
+)
 from app.prompts import (
     build_evaluation_prompt,
+    build_evaluation_translation_prompt,
     build_first_message,
     build_materials_digest_prompt,
     build_opening_instruction,
@@ -20,6 +30,7 @@ from app.prompts import (
 )
 from app.schemas import (
     EvaluationOut,
+    EvaluationTranslationOut,
     MessageCreate,
     MessageOut,
     MessageReplyOut,
@@ -632,4 +643,89 @@ def finish_session(
         suggested_next=evaluation.suggested_next,
         created_at=evaluation.created_at,
         evaluated_with_fallback=used_fallback,
+    )
+
+
+@router.post("/{session_id}/evaluation/translate", response_model=EvaluationTranslationOut)
+def translate_session_evaluation(
+    session_id: UUID,
+    lang: str = Query(description="Target language: en, es, or hi"),
+    device: Device = Depends(get_device),
+    db: DBSession = Depends(get_session),
+) -> EvaluationTranslationOut:
+    """Return the session evaluation translated into `lang`, caching the result in Postgres."""
+    if lang not in SUPPORTED_LANGUAGES:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"lang must be one of: {', '.join(SUPPORTED_LANGUAGES)}",
+        )
+
+    db_session = db.exec(
+        select(Session).where(Session.id == session_id, Session.device_id == device.id)
+    ).first()
+    if db_session is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Session not found",
+        )
+
+    evaluation = db.exec(
+        select(Evaluation).where(Evaluation.session_id == db_session.id)
+    ).first()
+    if evaluation is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Evaluation not found",
+        )
+
+    if lang == db_session.language:
+        return EvaluationTranslationOut(
+            language=lang,
+            strengths=evaluation.strengths,
+            gaps=evaluation.gaps,
+            summary=evaluation.summary,
+            suggested_next=evaluation.suggested_next,
+        )
+
+    cached = db.exec(
+        select(EvaluationTranslation).where(
+            EvaluationTranslation.evaluation_id == evaluation.id,
+            EvaluationTranslation.language == lang,
+        )
+    ).first()
+    if cached is not None:
+        return EvaluationTranslationOut(
+            language=cached.language,
+            strengths=cached.strengths,
+            gaps=cached.gaps,
+            summary=cached.summary,
+            suggested_next=cached.suggested_next,
+        )
+
+    sys_instr, payload = build_evaluation_translation_prompt(
+        strengths=evaluation.strengths,
+        gaps=evaluation.gaps,
+        summary=evaluation.summary,
+        suggested_next=evaluation.suggested_next,
+        target_language=lang,
+    )
+    translated = gemini_client.translate_evaluation(sys_instr, payload)
+
+    row = EvaluationTranslation(
+        evaluation_id=evaluation.id,
+        language=lang,
+        strengths=translated.strengths,
+        gaps=translated.gaps,
+        summary=translated.summary,
+        suggested_next=translated.suggested_next,
+    )
+    db.add(row)
+    db.commit()
+
+    return EvaluationTranslationOut(
+        language=lang,
+        strengths=translated.strengths,
+        gaps=translated.gaps,
+        summary=translated.summary,
+        suggested_next=translated.suggested_next,
     )

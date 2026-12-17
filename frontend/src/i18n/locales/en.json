@@ -184,6 +184,7 @@
   "result": {
     "title": "Feedback",
     "loading": "Loading your feedback...",
+    "translating": "Translating feedback...",
     "loadErrorTitle": "Could not load feedback",
     "totalScore": "Overall score",
     "scoreMeaning": "How well your explanation would teach this student, out of 100.",

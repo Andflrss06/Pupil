@@ -153,6 +153,25 @@ class EvaluationOut(BaseModel):
     evaluated_with_fallback: bool = False
 
 
+class EvaluationTranslationLLMOut(BaseModel):
+    """Structured JSON schema for translating an evaluation."""
+
+    strengths: list[str]
+    gaps: list[str]
+    summary: str
+    suggested_next: str | None = None
+
+
+class EvaluationTranslationOut(BaseModel):
+    """Translated evaluation text returned by POST /api/sessions/{id}/evaluation/translate."""
+
+    language: str
+    strengths: list[str]
+    gaps: list[str]
+    summary: str
+    suggested_next: str | None = None
+
+
 class SessionListItemOut(BaseModel):
     """Summary item returned by GET /api/sessions."""
 
