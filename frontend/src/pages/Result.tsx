@@ -44,7 +44,6 @@ export default function Result() {
     Partial<Record<SessionLanguage, EvaluationTranslation>>
   >({})
   const [translating, setTranslating] = useState(false)
-  const [translateErrorKey, setTranslateErrorKey] = useState<string | null>(null)
 
   const resolvedLang = i18n.resolvedLanguage ?? 'en'
   const activeLang: SessionLanguage =
@@ -108,13 +107,11 @@ export default function Result() {
     if (!session || session.status !== 'finished' || !session.evaluation) return
     if (translatedByLang[activeLang]) {
       setTranslating(false)
-      setTranslateErrorKey(null)
       return
     }
 
     let cancelled = false
     setTranslating(true)
-    setTranslateErrorKey(null)
 
     translateEvaluation(session.id, activeLang)
       .then((translated) => {
@@ -122,9 +119,9 @@ export default function Result() {
         setTranslatedByLang((prev) => ({ ...prev, [activeLang]: translated }))
         setTranslating(false)
       })
-      .catch((error) => {
+      .catch(() => {
         if (cancelled) return
-        setTranslateErrorKey(getErrorTranslationKey(error))
+        // Silently keep the original evaluation text without showing an error banner.
         setTranslating(false)
       })
 
@@ -283,31 +280,6 @@ export default function Result() {
               >
                 {t('result.translating')}
               </p>
-            )}
-
-            {translateErrorKey && !translating && (
-              <div className="flex flex-wrap items-center justify-between gap-2 border border-[color:var(--alert)] bg-[color:var(--paper-raised)] px-3 py-2 text-[13px] text-[color:var(--alert)]">
-                <span>{t(translateErrorKey)}</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTranslateErrorKey(null)
-                    setTranslating(true)
-                    translateEvaluation(session.id, activeLang)
-                      .then((translated) => {
-                        setTranslatedByLang((prev) => ({ ...prev, [activeLang]: translated }))
-                        setTranslating(false)
-                      })
-                      .catch((err) => {
-                        setTranslateErrorKey(getErrorTranslationKey(err))
-                        setTranslating(false)
-                      })
-                  }}
-                  className="inline-flex min-h-[44px] items-center px-2 font-semibold text-ink underline decoration-1 underline-offset-4"
-                >
-                  {t('chat.retry')}
-                </button>
-              </div>
             )}
 
             <section aria-labelledby="result-summary-heading">
