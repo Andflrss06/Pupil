@@ -260,7 +260,22 @@ export function finishSession(
   })
 }
 
-/** Fetch the evaluation prose in the requested language (translated + cached server-side). */
+/** Split text into pieces under MyMemory's ~500-char per-request limit. */
+function chunkForMyMemory(text: string, limit = 450): string[] {
+  if (text.length <= limit) return [text]
+  const chunks: string[] = []
+  let rest = text
+  while (rest.length > limit) {
+    let cut = rest.lastIndexOf(' ', limit)
+    if (cut < limit * 0.5) cut = limit
+    chunks.push(rest.slice(0, cut).trim())
+    rest = rest.slice(cut).trim()
+  }
+  if (rest) chunks.push(rest)
+  return chunks
+}
+
+/** Fetch the evaluation prose in the requested language (browser providers, then backend). */
 export async function translateEvaluation(
   sessionId: string,
   lang: SessionLanguage,
@@ -276,10 +291,13 @@ export async function translateEvaluation(
   try {
     const cached = window.localStorage.getItem(cacheKey)
     if (cached) {
-      return JSON.parse(cached) as EvaluationTranslation
+      const parsed = JSON.parse(cached) as EvaluationTranslation | null
+      if (parsed && typeof parsed.summary === 'string' && Array.isArray(parsed.strengths)) {
+        return parsed
+      }
     }
   } catch {
-    // Ignore localStorage errors.
+    // Ignore localStorage or malformed cache errors.
   }
 
   const saveCache = (result: EvaluationTranslation): EvaluationTranslation => {
@@ -333,7 +351,10 @@ export async function translateEvaluation(
           ? data[0].map((seg) => (typeof seg?.[0] === 'string' ? seg[0] : '')).join('')
           : ''
         if (joined.trim()) {
-          return buildFromParts(joined.split('|||').map((p) => p.trim()))
+          const parts = joined.split('|||').map((p) => p.trim())
+          if (parts.length === texts.length) {
+            return buildFromParts(parts)
+          }
         }
       }
     } catch {
@@ -342,24 +363,42 @@ export async function translateEvaluation(
 
     // 2) Browser-side MyMemory fallback (500-char limit per request).
     try {
+      let anySuccess = false
       const mmParts = await Promise.all(
         texts.map(async (txt) => {
-          const mmUrl =
-            `https://api.mymemory.translated.net/get?q=${encodeURIComponent(txt.slice(0, 480))}` +
-            `&langpair=${encodeURIComponent(sourceEvaluation.sourceLang)}|${encodeURIComponent(lang)}`
-          const r = await fetch(mmUrl)
-          if (!r.ok) return txt
-          const json = (await r.json()) as { responseData?: { translatedText?: string } }
-          return json?.responseData?.translatedText?.trim() || txt
+          const chunks = chunkForMyMemory(txt)
+          const translatedChunks = await Promise.all(
+            chunks.map(async (chunk) => {
+              const mmUrl =
+                `https://api.mymemory.translated.net/get?q=${encodeURIComponent(chunk)}` +
+                `&langpair=${encodeURIComponent(sourceEvaluation.sourceLang)}|${encodeURIComponent(lang)}`
+              const r = await fetch(mmUrl)
+              if (!r.ok) return null
+              const json = (await r.json()) as {
+                responseData?: { translatedText?: string }
+                responseStatus?: number | string
+              }
+              const status = json?.responseStatus
+              if (status !== undefined && Number(status) !== 200) return null
+              const translated = json?.responseData?.translatedText?.trim()
+              if (!translated) return null
+              anySuccess = true
+              return translated
+            }),
+          )
+          if (translatedChunks.some((chunk) => chunk === null)) return txt
+          return translatedChunks.join(' ').trim() || txt
         }),
       )
-      return buildFromParts(mmParts)
+      if (anySuccess) {
+        return buildFromParts(mmParts)
+      }
     } catch {
       // Fall through to backend endpoint.
     }
   }
 
-  // 3) Backend fallback.
+  // 3) Backend fallback (deep-translator; no Gemini).
   try {
     const backendRes = await request<EvaluationTranslation>(
       `/api/sessions/${encodeURIComponent(sessionId)}/evaluation/translate?lang=${encodeURIComponent(lang)}`,
