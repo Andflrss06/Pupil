@@ -83,22 +83,36 @@ export default function Composer({
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={handleKeyDown}
           placeholder={t('chat.inputPlaceholder')}
-          aria-describedby="chat-char-count"
-          className="block max-h-36 min-h-[52px] w-full resize-none bg-transparent text-[15px] leading-relaxed text-ink placeholder:text-[color:var(--ink-muted)] focus:outline-none"
+          aria-invalid={isOverLimit || undefined}
+          aria-describedby={
+            isOverLimit ? 'chat-char-count chat-limit-error' : 'chat-char-count'
+          }
+          className="block max-h-36 min-h-[52px] w-full resize-none bg-transparent text-[16px] leading-relaxed text-ink placeholder:text-[color:var(--ink-muted)] sm:text-[15px]"
         />
       )}
 
-      <div className="mt-2 flex items-center justify-between gap-2 border-t border-[color:var(--rule-soft)] pt-2">
-        <span
-          id="chat-char-count"
-          className={`tnum text-[11.5px] ${
-            isOverLimit ? 'font-semibold text-[color:var(--alert)]' : 'text-[color:var(--ink-muted)]'
-          }`}
-        >
-          {t('chat.charCount', { count: totalLength, max: MAX_USER_MESSAGE_CHARS })}
-        </span>
+      <div className="mt-2 flex items-end justify-between gap-2 border-t border-[color:var(--rule-soft)] pt-2">
+        <div className="min-w-0 flex-1">
+          <span
+            id="chat-char-count"
+            className={`tnum text-[11.5px] ${
+              isOverLimit ? 'font-semibold text-[color:var(--alert)]' : 'text-[color:var(--ink-muted)]'
+            }`}
+          >
+            {t('chat.charCount', { count: totalLength, max: MAX_USER_MESSAGE_CHARS })}
+          </span>
+          {isOverLimit && (
+            <p
+              id="chat-limit-error"
+              aria-live="polite"
+              className="mt-0.5 text-[11.5px] leading-snug text-[color:var(--alert)]"
+            >
+              {t('chat.overLimit', { max: MAX_USER_MESSAGE_CHARS })}
+            </p>
+          )}
+        </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {micSlot}
 
           <button

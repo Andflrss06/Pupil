@@ -68,7 +68,7 @@ export default function TraitBranch({
           <span
             id={hintId}
             role="tooltip"
-            className="pointer-events-none absolute left-0 top-full z-20 mt-1.5 w-64 max-w-[calc(100vw-5rem)] border border-[color:var(--rule)] bg-[color:var(--paper-raised)] px-3 py-2 text-[12px] font-normal normal-case leading-snug tracking-normal text-[color:var(--ink-muted)] opacity-0 shadow-[0_2px_8px_var(--shadow-slip)] transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
+            className="pointer-events-none absolute left-0 top-full z-20 mt-1.5 w-64 max-w-[calc(100vw-6.5rem)] border border-[color:var(--rule)] bg-[color:var(--paper-raised)] px-3 py-2 text-[12px] font-normal normal-case leading-snug tracking-normal text-[color:var(--ink-muted)] opacity-0 shadow-[0_2px_8px_var(--shadow-slip)] transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
           >
             {t(`builder.hints.${category.id}`)}
           </span>

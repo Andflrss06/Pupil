@@ -239,8 +239,8 @@ export function transcribeAudio(audioBlob: Blob): Promise<{ text: string }> {
   })
 }
 
-export function getSession(sessionId: string): Promise<SessionDetailResponse> {
-  return request<SessionDetailResponse>(`/api/sessions/${encodeURIComponent(sessionId)}`)
+export function getSession(sessionId: string, signal?: AbortSignal): Promise<SessionDetailResponse> {
+  return request<SessionDetailResponse>(`/api/sessions/${encodeURIComponent(sessionId)}`, { signal })
 }
 
 export function sendMessage(sessionId: string, content: string): Promise<MessageReplyResponse> {
@@ -250,12 +250,17 @@ export function sendMessage(sessionId: string, content: string): Promise<Message
   })
 }
 
-export function finishSession(sessionId: string): Promise<Evaluation> {
+export function finishSession(
+  sessionId: string,
+  signal?: AbortSignal,
+): Promise<Evaluation> {
   return request<Evaluation>(`/api/sessions/${encodeURIComponent(sessionId)}/finish`, {
     method: 'POST',
+    signal,
   })
 }
 
+/** Fetch the evaluation prose in the requested language (translated + cached server-side). */
 export async function translateEvaluation(
   sessionId: string,
   lang: SessionLanguage,

@@ -49,6 +49,12 @@ export default function NewSession() {
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const titleRef = useRef<HTMLTextAreaElement>(null)
+  const pageHeadingRef = useRef<HTMLHeadingElement>(null)
+  const traitsLoadingRef = useRef<HTMLParagraphElement>(null)
+  const traitsRetryRef = useRef<HTMLButtonElement>(null)
+  const retryingTraitsRef = useRef(false)
+  const startButtonRef = useRef<HTMLButtonElement>(null)
+  const startStatusRef = useRef<HTMLParagraphElement>(null)
 
   const loadTraits = useCallback(async (lang: SessionLanguage) => {
     setTraitsLoading(true)
@@ -67,6 +73,35 @@ export default function NewSession() {
   useEffect(() => {
     void loadTraits(language)
   }, [language, loadTraits])
+
+  useEffect(() => {
+    let frame: number | undefined
+    if (traitsLoading && !traitsData) {
+      if (retryingTraitsRef.current) {
+        frame = window.requestAnimationFrame(() => traitsLoadingRef.current?.focus())
+      }
+    } else if (traitsErrorKey && !traitsData) {
+      retryingTraitsRef.current = false
+      frame = window.requestAnimationFrame(() => traitsRetryRef.current?.focus())
+    } else if (traitsData && retryingTraitsRef.current) {
+      retryingTraitsRef.current = false
+      frame = window.requestAnimationFrame(() => pageHeadingRef.current?.focus())
+    }
+    return () => {
+      if (frame !== undefined) window.cancelAnimationFrame(frame)
+    }
+  }, [traitsLoading, traitsErrorKey, traitsData])
+
+  useEffect(() => {
+    if (submitting) {
+      const frame = window.requestAnimationFrame(() => startStatusRef.current?.focus())
+      return () => window.cancelAnimationFrame(frame)
+    }
+    if (submitError) {
+      const frame = window.requestAnimationFrame(() => startButtonRef.current?.focus())
+      return () => window.cancelAnimationFrame(frame)
+    }
+  }, [submitting, submitError])
 
   // The title is a poster headline: it wraps and grows instead of scrolling.
   useEffect(() => {
@@ -166,6 +201,9 @@ export default function NewSession() {
 
   return (
     <main className="paper-grain flex min-h-dvh items-center justify-center overflow-clip bg-paper p-4 sm:p-6">
+      <h1 ref={pageHeadingRef} tabIndex={-1} className="sr-only">
+        {t('new.pageHeading')}
+      </h1>
       <div className="sheet-enter relative flex max-h-[calc(100dvh-2rem)] w-full max-w-sheet flex-col border border-[color:var(--rule)] bg-paper [box-shadow:var(--shadow-sheet)] sm:max-h-[calc(100dvh-3rem)]">
         <span
           aria-hidden="true"
@@ -181,7 +219,7 @@ export default function NewSession() {
             >
               {t('new.backHome')}
             </Link>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <ThemeToggle />
               <LanguageSwitcher />
             </div>
@@ -224,17 +262,30 @@ export default function NewSession() {
           </div>
         </header>
 
-        <div className="relative mt-3">
+        <div className="relative mt-3" aria-busy={traitsLoading || undefined}>
           {traitsLoading && !traitsData ? (
-            <p className="py-6 font-serif text-[14px] italic text-[color:var(--ink-muted)]">
+            <p
+              ref={traitsLoadingRef}
+              role="status"
+              aria-live="polite"
+              aria-busy="true"
+              tabIndex={-1}
+              className="py-6 font-serif text-[14px] italic text-[color:var(--ink-muted)]"
+            >
               {t('builder.loading')}
             </p>
           ) : traitsErrorKey && !traitsData ? (
             <div className="py-6">
-              <p className="text-[14px] text-[color:var(--alert)]">{t(traitsErrorKey)}</p>
+              <p role="alert" aria-live="assertive" className="text-[14px] text-[color:var(--alert)]">
+                {t(traitsErrorKey)}
+              </p>
               <button
+                ref={traitsRetryRef}
                 type="button"
-                onClick={() => void loadTraits(language)}
+                onClick={() => {
+                  retryingTraitsRef.current = true
+                  void loadTraits(language)
+                }}
                 className="mt-3 inline-flex min-h-[44px] items-center border border-ink px-4 text-[13.5px] font-semibold text-ink"
               >
                 {t('chat.retry')}
@@ -269,9 +320,12 @@ export default function NewSession() {
           <ProfileSlip sentence={sentence} count={selected.length} />
 
           <button
+            ref={startButtonRef}
             type="button"
             onClick={start}
             disabled={!ready || submitting}
+            aria-busy={submitting || undefined}
+            aria-describedby="new-start-hint"
             className="start-button mt-3.5"
           >
             <span>{submitting ? t('new.preparing') : t('new.start')}</span>
@@ -294,12 +348,21 @@ export default function NewSession() {
           </button>
 
           <p
-            aria-live="polite"
+            ref={startStatusRef}
+            id="new-start-hint"
+            role={submitError ? 'alert' : undefined}
+            aria-live={submitError ? 'assertive' : 'polite'}
+            tabIndex={-1}
             className={`mt-2 min-h-[1.1rem] text-center text-[11.5px] leading-tight ${
               submitError ? 'text-[color:var(--alert)]' : 'text-[color:var(--ink-muted)]'
             }`}
           >
-            {submitError ?? (ready ? '' : missingHint ?? t('new.startHint'))}
+            {submitError ??
+              (submitting
+                ? t('new.preparing')
+                : ready
+                  ? ''
+                  : (missingHint ?? t('new.startHint')))}
           </p>
         </footer>
       </div>
