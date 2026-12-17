@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 
@@ -14,12 +14,22 @@ export default function RouteEffects() {
   const location = useLocation()
   const { t, i18n } = useTranslation()
   const language = i18n.resolvedLanguage ?? 'en'
+  const previousPathRef = useRef<string | null>(null)
 
   useEffect(() => {
     document.title = t(titleKeyFor(location.pathname))
   }, [location.pathname, t, language])
 
   useEffect(() => {
+    // Only move focus when the route actually changes. A refresh should not
+    // steal focus (and paint a focus ring) onto the page heading.
+    if (previousPathRef.current === null) {
+      previousPathRef.current = location.pathname
+      return
+    }
+    if (previousPathRef.current === location.pathname) return
+    previousPathRef.current = location.pathname
+
     const frame = window.requestAnimationFrame(() => {
       const main = document.querySelector('main')
       if (!main) return

@@ -53,6 +53,8 @@ export default function NewSession() {
   const traitsLoadingRef = useRef<HTMLParagraphElement>(null)
   const traitsRetryRef = useRef<HTMLButtonElement>(null)
   const retryingTraitsRef = useRef(false)
+  const startButtonRef = useRef<HTMLButtonElement>(null)
+  const startStatusRef = useRef<HTMLParagraphElement>(null)
 
   const loadTraits = useCallback(async (lang: SessionLanguage) => {
     setTraitsLoading(true)
@@ -89,6 +91,17 @@ export default function NewSession() {
       if (frame !== undefined) window.cancelAnimationFrame(frame)
     }
   }, [traitsLoading, traitsErrorKey, traitsData])
+
+  useEffect(() => {
+    if (submitting) {
+      const frame = window.requestAnimationFrame(() => startStatusRef.current?.focus())
+      return () => window.cancelAnimationFrame(frame)
+    }
+    if (submitError) {
+      const frame = window.requestAnimationFrame(() => startButtonRef.current?.focus())
+      return () => window.cancelAnimationFrame(frame)
+    }
+  }, [submitting, submitError])
 
   // The title is a poster headline: it wraps and grows instead of scrolling.
   useEffect(() => {
@@ -307,6 +320,7 @@ export default function NewSession() {
           <ProfileSlip sentence={sentence} count={selected.length} />
 
           <button
+            ref={startButtonRef}
             type="button"
             onClick={start}
             disabled={!ready || submitting}
@@ -334,14 +348,21 @@ export default function NewSession() {
           </button>
 
           <p
+            ref={startStatusRef}
             id="new-start-hint"
             role={submitError ? 'alert' : undefined}
             aria-live={submitError ? 'assertive' : 'polite'}
+            tabIndex={-1}
             className={`mt-2 min-h-[1.1rem] text-center text-[11.5px] leading-tight ${
               submitError ? 'text-[color:var(--alert)]' : 'text-[color:var(--ink-muted)]'
             }`}
           >
-            {submitError ?? (ready ? '' : missingHint ?? t('new.startHint'))}
+            {submitError ??
+              (submitting
+                ? t('new.preparing')
+                : ready
+                  ? ''
+                  : (missingHint ?? t('new.startHint')))}
           </p>
         </footer>
       </div>

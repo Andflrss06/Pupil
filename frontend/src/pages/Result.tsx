@@ -50,8 +50,11 @@ export default function Result() {
   const resultHeadingRef = useRef<HTMLHeadingElement>(null)
   const retryingLoadRef = useRef(false)
   const focusedResultRef = useRef<string | null>(null)
+  const restartButtonRef = useRef<HTMLButtonElement>(null)
   const restartStatusRef = useRef<HTMLSpanElement>(null)
-  const restartErrorRef = useRef<HTMLParagraphElement>(null)
+  const translationStatusRef = useRef<HTMLParagraphElement>(null)
+  const translationRetryRef = useRef<HTMLButtonElement>(null)
+  const retryingTranslationRef = useRef(false)
 
   const resolvedLanguage = i18n.resolvedLanguage ?? 'en'
   const activeLanguage: SessionLanguage =
@@ -123,9 +126,29 @@ export default function Result() {
 
   useEffect(() => {
     if (!restartErrorKey) return
-    const frame = window.requestAnimationFrame(() => restartErrorRef.current?.focus())
+    const frame = window.requestAnimationFrame(() => restartButtonRef.current?.focus())
     return () => window.cancelAnimationFrame(frame)
   }, [restartErrorKey])
+
+  useEffect(() => {
+    if (!session?.evaluation) return
+    const hasTranslation = Boolean(translations[activeLanguage])
+    let frame: number | undefined
+    if (hasTranslation) {
+      if (retryingTranslationRef.current) {
+        retryingTranslationRef.current = false
+        frame = window.requestAnimationFrame(() => resultHeadingRef.current?.focus())
+      }
+    } else if (translationErrorKey) {
+      retryingTranslationRef.current = false
+      frame = window.requestAnimationFrame(() => translationRetryRef.current?.focus())
+    } else if (retryingTranslationRef.current) {
+      frame = window.requestAnimationFrame(() => translationStatusRef.current?.focus())
+    }
+    return () => {
+      if (frame !== undefined) window.cancelAnimationFrame(frame)
+    }
+  }, [session?.evaluation, translations, activeLanguage, translationErrorKey])
 
   // Feedback prose follows the language chosen on this card. The backend
   // returns the original when the target matches, otherwise a cached or
@@ -345,8 +368,10 @@ export default function Result() {
                     {t(translationErrorKey)}
                   </p>
                   <button
+                    ref={translationRetryRef}
                     type="button"
                     onClick={() => {
+                      retryingTranslationRef.current = true
                       setTranslationErrorKey(null)
                       setTranslationAttempt((attempt) => attempt + 1)
                     }}
@@ -357,8 +382,10 @@ export default function Result() {
                 </div>
               ) : (
                 <p
+                  ref={translationStatusRef}
                   role="status"
                   aria-live="polite"
+                  tabIndex={-1}
                   className="font-serif text-[13.5px] italic text-[color:var(--ink-muted)]"
                 >
                   {t('result.translating')}
@@ -430,10 +457,8 @@ export default function Result() {
         <footer className="shrink-0 border-t border-[color:var(--rule)] bg-paper px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 sm:px-8">
           {restartErrorKey && (
             <p
-              ref={restartErrorRef}
               role="alert"
               aria-live="assertive"
-              tabIndex={-1}
               className="mb-2 text-[13px] text-[color:var(--alert)]"
             >
               {t(restartErrorKey)}
@@ -462,6 +487,7 @@ export default function Result() {
             </Link>
 
             <button
+              ref={restartButtonRef}
               type="button"
               onClick={() => void handleRestartSame()}
               disabled={restarting}
