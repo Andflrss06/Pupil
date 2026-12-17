@@ -76,18 +76,20 @@ class Evaluation(SQLModel, table=True):
     )
 
 
-class EvaluationText(SQLModel, table=True):
-    """Cached language copies of an evaluation's explanatory text.
+class EvaluationTranslation(SQLModel, table=True):
+    """Cached translation of an Evaluation into another UI language (en/es/hi)."""
 
-    Scores are language-neutral and stay on ``Evaluation``. One row per
-    evaluation records the language the text was generated in and a map of
-    lazily translated copies keyed by language code, so switching the UI
-    language reuses a translation instead of calling the model again.
-    """
-
-    evaluation_id: UUID = Field(foreign_key="evaluation.id", primary_key=True)
-    source_language: str = Field(default="en", max_length=5)
-    copies: dict = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
+    id: UUID = Field(default_factory=uuid4, primary_key=True)
+    evaluation_id: UUID = Field(foreign_key="evaluation.id", index=True)
+    language: str = Field(max_length=5, index=True)
+    strengths: list[str] = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
+    gaps: list[str] = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
+    summary: str
+    suggested_next: str | None = Field(default=None)
+    created_at: datetime = Field(
+        default_factory=utc_now,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
 
 
 class Material(SQLModel, table=True):

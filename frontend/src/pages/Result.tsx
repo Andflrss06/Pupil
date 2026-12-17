@@ -6,7 +6,10 @@ import {
   getErrorTranslationKey,
   getSession,
   restartSession,
+  translateEvaluation,
+  type EvaluationTranslation,
   type SessionDetailResponse,
+  type SessionLanguage,
 } from '../api/client'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 import ScoreCard from '../components/ScoreCard'
@@ -37,6 +40,15 @@ export default function Result() {
   const [errorKey, setErrorKey] = useState<string | null>(null)
   const [restarting, setRestarting] = useState(false)
   const [restartErrorKey, setRestartErrorKey] = useState<string | null>(null)
+  const [translations, setTranslations] = useState<
+    Partial<Record<SessionLanguage, EvaluationTranslation>>
+  >({})
+  const [translationErrorKey, setTranslationErrorKey] = useState<string | null>(null)
+  const [translationAttempt, setTranslationAttempt] = useState(0)
+
+  const resolvedLanguage = i18n.resolvedLanguage ?? 'en'
+  const activeLanguage: SessionLanguage =
+    resolvedLanguage === 'es' || resolvedLanguage === 'hi' ? resolvedLanguage : 'en'
 
   const loadResult = useCallback(async () => {
     if (!sessionId) {
@@ -50,6 +62,19 @@ export default function Result() {
     try {
       const data = await getSession(sessionId)
       setSession(data)
+      // Seed the evaluation's original language so switching back is instant.
+      if (data.evaluation) {
+        setTranslations({
+          [data.language]: {
+            language: data.language,
+            strengths: data.evaluation.strengths,
+            gaps: data.evaluation.gaps,
+            summary: data.evaluation.summary,
+            suggested_next: data.evaluation.suggested_next,
+          },
+        })
+        setTranslationErrorKey(null)
+      }
     } catch (error) {
       if (error instanceof ApiError && (error.status === 404 || error.status === 403)) {
         setNotFound(true)
@@ -64,6 +89,34 @@ export default function Result() {
   useEffect(() => {
     void loadResult()
   }, [loadResult])
+
+  // Feedback prose follows the language chosen on this card. The backend
+  // returns the original when the target matches, otherwise a cached or
+  // freshly translated copy; the topic title is never translated.
+  useEffect(() => {
+    if (!session?.evaluation || !sessionId) return
+    if (translations[activeLanguage]) {
+      setTranslationErrorKey(null)
+      return
+    }
+
+    let cancelled = false
+    setTranslationErrorKey(null)
+
+    translateEvaluation(sessionId, activeLanguage)
+      .then((translated) => {
+        if (cancelled) return
+        setTranslations((prev) => ({ ...prev, [translated.language]: translated }))
+      })
+      .catch(() => {
+        if (cancelled) return
+        setTranslationErrorKey('result.translateError')
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [activeLanguage, session, sessionId, translations, translationAttempt])
 
   // Play review.mp3 only when arriving straight from finishing a session, never from history.
   useEffect(() => {
@@ -82,11 +135,10 @@ export default function Result() {
   // The profile explanation follows the language chosen on this card (the
   // switcher above), so it always matches the labels; the topic title below
   // is rendered verbatim from the session and never translated.
-  const locale = i18n.resolvedLanguage ?? 'en'
   const profileSentence = useMemo(() => {
     if (!session) return null
-    return buildProfileSentence(session.trait_ids, t, locale)
-  }, [session, t, locale])
+    return buildProfileSentence(session.trait_ids, t, activeLanguage)
+  }, [session, t, activeLanguage])
 
   if (loading) {
     return (
@@ -166,6 +218,7 @@ export default function Result() {
   }
 
   const { evaluation } = session
+  const displayedText = translations[activeLanguage]
 
   const retryParams = new URLSearchParams({ topic: session.topic_title })
   if (session.trait_ids.length > 0) {
@@ -223,61 +276,91 @@ export default function Result() {
           <div className="mt-6 space-y-6">
             <ScoreCard evaluation={evaluation} />
 
-            <section aria-labelledby="result-summary-heading">
-              <h2 id="result-summary-heading" className={sectionHeadingClass}>
-                {t('result.summary')}
-              </h2>
-              <p className="mt-2 text-[15px] leading-relaxed text-ink">
-                {evaluation.summary}
-              </p>
-            </section>
-
-            <section aria-labelledby="result-strengths-heading">
-              <h2 id="result-strengths-heading" className={sectionHeadingClass}>
-                {t('result.strengths')}
-              </h2>
-              {evaluation.strengths.length > 0 ? (
-                <ul className="mt-2 space-y-1.5 border-l-2 border-ink pl-3.5 text-[14.5px] leading-relaxed text-ink">
-                  {evaluation.strengths.map((item, idx) => (
-                    <li key={idx}>{item}</li>
-                  ))}
-                </ul>
+            {!displayedText ? (
+              translationErrorKey ? (
+                <div role="alert" className="space-y-2">
+                  <p className="text-[14px] text-[color:var(--alert)]">
+                    {t(translationErrorKey)}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTranslationErrorKey(null)
+                      setTranslationAttempt((attempt) => attempt + 1)
+                    }}
+                    className="inline-flex min-h-[44px] items-center border border-ink px-4 text-[14px] font-semibold text-ink"
+                  >
+                    {t('chat.retry')}
+                  </button>
+                </div>
               ) : (
-                <p className="mt-2 font-serif text-[14px] italic text-[color:var(--ink-muted)]">
-                  {t('result.noStrengths')}
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className="font-serif text-[13.5px] italic text-[color:var(--ink-muted)]"
+                >
+                  {t('result.translating')}
                 </p>
-              )}
-            </section>
+              )
+            ) : (
+              <>
+                <section aria-labelledby="result-summary-heading">
+                  <h2 id="result-summary-heading" className={sectionHeadingClass}>
+                    {t('result.summary')}
+                  </h2>
+                  <p className="mt-2 text-[15px] leading-relaxed text-ink">
+                    {displayedText.summary}
+                  </p>
+                </section>
 
-            <section aria-labelledby="result-gaps-heading">
-              <h2 id="result-gaps-heading" className={sectionHeadingClass}>
-                {t('result.gaps')}
-              </h2>
-              {evaluation.gaps.length > 0 ? (
-                <ul className="mt-2 space-y-1.5 border-l-2 border-ink pl-3.5 text-[14.5px] leading-relaxed text-ink">
-                  {evaluation.gaps.map((gap, idx) => (
-                    <li key={idx}>{gap}</li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="mt-2 font-serif text-[14px] italic text-[color:var(--ink-muted)]">
-                  {t('result.noGaps')}
-                </p>
-              )}
-            </section>
+                <section aria-labelledby="result-strengths-heading">
+                  <h2 id="result-strengths-heading" className={sectionHeadingClass}>
+                    {t('result.strengths')}
+                  </h2>
+                  {displayedText.strengths.length > 0 ? (
+                    <ul className="mt-2 space-y-1.5 border-l-2 border-ink pl-3.5 text-[14.5px] leading-relaxed text-ink">
+                      {displayedText.strengths.map((item, idx) => (
+                        <li key={idx}>{item}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-2 font-serif text-[14px] italic text-[color:var(--ink-muted)]">
+                      {t('result.noStrengths')}
+                    </p>
+                  )}
+                </section>
 
-            {evaluation.suggested_next && (
-              <section
-                aria-labelledby="result-next-heading"
-                className="border-t border-[color:var(--rule)] pt-4"
-              >
-                <h2 id="result-next-heading" className={sectionHeadingClass}>
-                  {t('result.suggestedNext')}
-                </h2>
-                <p className="mt-1.5 font-serif text-[15px] italic leading-relaxed text-ink">
-                  {evaluation.suggested_next}
-                </p>
-              </section>
+                <section aria-labelledby="result-gaps-heading">
+                  <h2 id="result-gaps-heading" className={sectionHeadingClass}>
+                    {t('result.gaps')}
+                  </h2>
+                  {displayedText.gaps.length > 0 ? (
+                    <ul className="mt-2 space-y-1.5 border-l-2 border-ink pl-3.5 text-[14.5px] leading-relaxed text-ink">
+                      {displayedText.gaps.map((gap, idx) => (
+                        <li key={idx}>{gap}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-2 font-serif text-[14px] italic text-[color:var(--ink-muted)]">
+                      {t('result.noGaps')}
+                    </p>
+                  )}
+                </section>
+
+                {displayedText.suggested_next && (
+                  <section
+                    aria-labelledby="result-next-heading"
+                    className="border-t border-[color:var(--rule)] pt-4"
+                  >
+                    <h2 id="result-next-heading" className={sectionHeadingClass}>
+                      {t('result.suggestedNext')}
+                    </h2>
+                    <p className="mt-1.5 font-serif text-[15px] italic leading-relaxed text-ink">
+                      {displayedText.suggested_next}
+                    </p>
+                  </section>
+                )}
+              </>
             )}
           </div>
         </div>

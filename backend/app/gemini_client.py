@@ -7,7 +7,11 @@ from google.genai.errors import APIError
 from pydantic import ValidationError
 
 from app.config import settings
-from app.schemas import EvaluationLLMOut, EvaluationTextLLMOut, MaterialDigestLLMOut
+from app.schemas import (
+    EvaluationLLMOut,
+    EvaluationTranslationLLMOut,
+    MaterialDigestLLMOut,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -274,73 +278,6 @@ def evaluate(system_instruction: str, evaluation_input: str) -> tuple[Evaluation
         raise
 
 
-def _translate_with_model(
-    model_name: str,
-    system_instruction: str,
-    translation_input: str,
-) -> EvaluationTextLLMOut:
-    """Translate evaluation prose with a specific Gemini model and validate via Pydantic."""
-    config = types.GenerateContentConfig(
-        system_instruction=system_instruction,
-        response_mime_type="application/json",
-        response_schema=EvaluationTextLLMOut,
-        temperature=0.1,
-    )
-
-    last_exc: Exception | None = None
-    for parse_attempt in range(2):
-        raw_json = _generate_with_retry(
-            model_name=model_name,
-            contents=translation_input,
-            config=config,
-            op_name="translate_evaluation",
-            timeout_ms=EVAL_TIMEOUT_MS,
-        )
-        try:
-            return EvaluationTextLLMOut.model_validate_json(raw_json)
-        except ValidationError as exc:
-            last_exc = exc
-            logger.warning("Gemini translate JSON validation failed on attempt %d", parse_attempt + 1)
-
-    raise GeminiClientError(
-        status_code=502,
-        code="ai_bad_output",
-        detail="AI returned invalid translation format. Please try again.",
-    ) from last_exc
-
-
-def translate_evaluation(
-    system_instruction: str,
-    translation_input: str,
-) -> tuple[EvaluationTextLLMOut, bool]:
-    """Translate evaluation prose with the same model/fallback policy as evaluate()."""
-    primary_model = settings.eval_model
-    if not primary_model:
-        raise GeminiClientError(
-            status_code=503,
-            code="ai_unavailable",
-            detail="GEMINI_MODEL_EVAL / GEMINI_MODEL is not configured on the server",
-        )
-
-    try:
-        return _translate_with_model(primary_model, system_instruction, translation_input), False
-    except GeminiClientError as primary_exc:
-        fallback_model = settings.GEMINI_MODEL.strip()
-        if (
-            primary_exc.code in ("ai_unavailable", "ai_rate_limited")
-            and fallback_model
-            and fallback_model != primary_model
-        ):
-            logger.warning(
-                "Primary eval model %s failed (%s); falling back to %s for translation",
-                primary_model,
-                primary_exc.code,
-                fallback_model,
-            )
-            return _translate_with_model(fallback_model, system_instruction, translation_input), True
-        raise
-
-
 def extract_from_bytes(
     *,
     data: bytes,
@@ -412,4 +349,46 @@ def build_materials_digest(system_instruction: str, input_text: str) -> Material
         status_code=502,
         code="ai_bad_output",
         detail="AI returned invalid digest format",
+    ) from last_exc
+
+
+def translate_evaluation(
+    system_instruction: str,
+    payload: str,
+) -> EvaluationTranslationLLMOut:
+    """Translate an existing evaluation into another language using the fast chat model."""
+    model_name = settings.GEMINI_MODEL.strip() or settings.eval_model
+    if not model_name:
+        raise GeminiClientError(
+            status_code=503,
+            code="ai_unavailable",
+            detail="GEMINI_MODEL is not configured on the server",
+        )
+
+    config = types.GenerateContentConfig(
+        system_instruction=system_instruction,
+        response_mime_type="application/json",
+        response_schema=EvaluationTranslationLLMOut,
+        temperature=0.1,
+    )
+
+    last_exc: Exception | None = None
+    for parse_attempt in range(2):
+        raw_json = _generate_with_retry(
+            model_name=model_name,
+            contents=payload,
+            config=config,
+            op_name="translate_evaluation",
+            timeout_ms=25_000,
+        )
+        try:
+            return EvaluationTranslationLLMOut.model_validate_json(raw_json)
+        except ValidationError as exc:
+            last_exc = exc
+            logger.warning("Gemini translate_evaluation JSON validation failed attempt %d", parse_attempt + 1)
+
+    raise GeminiClientError(
+        status_code=502,
+        code="ai_bad_output",
+        detail="AI returned invalid translation format",
     ) from last_exc

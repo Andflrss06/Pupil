@@ -8,7 +8,6 @@ import {
   getSession,
   sendMessage,
   type SessionDetailResponse,
-  type SessionLanguage,
 } from '../api/client'
 import Composer from '../components/Composer'
 import {
@@ -209,11 +208,7 @@ export default function Chat() {
     const timeoutTimer = window.setTimeout(() => controller.abort(), 90000)
 
     try {
-      // Feedback explanations match the language chosen in the UI now;
-      // the topic title itself stays exactly as entered.
-      const locale = i18n.resolvedLanguage ?? 'en'
-      const language: SessionLanguage = locale === 'es' || locale === 'hi' ? locale : 'en'
-      await finishSession(sessionId, language, controller.signal)
+      await finishSession(sessionId, controller.signal)
       navigate(`/result/${sessionId}`, { state: { fromFinish: true } })
     } catch (error) {
       if (controller.signal.aborted) {
