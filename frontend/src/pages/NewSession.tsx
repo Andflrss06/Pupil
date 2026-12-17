@@ -186,7 +186,7 @@ export default function NewSession() {
           className="pointer-events-none absolute left-1/2 -top-[9px] z-10 h-[18px] w-24 -translate-x-1/2 -rotate-[1.6deg] bg-[color:var(--tape)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
         />
 
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pb-4 sm:px-8">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 sm:px-8">
         <header className="pt-5">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
             <Link
@@ -274,10 +274,10 @@ export default function NewSession() {
           ) : null}
         </div>
 
-        <div className="sticky bottom-0 mt-auto pb-[calc(1rem_+_env(safe-area-inset-bottom))] pt-4">
+        <div className="sticky bottom-0 mt-auto -mx-5 px-5 pb-[calc(1rem_+_env(safe-area-inset-bottom))] pt-4 sm:-mx-8 sm:px-8">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 -top-1 bottom-0 bg-gradient-to-t from-paper via-[color:var(--paper-fade)] to-[color:var(--paper-clear)]"
+            className="pointer-events-none absolute inset-x-0 -top-1 bottom-0 bg-paper bg-gradient-to-t from-paper via-[color:var(--paper-fade)] to-[color:var(--paper-clear)]"
           />
           <div className="relative">
             <ProfileSlip sentence={sentence} count={selected.length} />
