@@ -105,6 +105,7 @@ export interface Evaluation {
   summary: string
   suggested_next: string | null
   created_at: string
+  language: SessionLanguage
 }
 
 export interface SessionDetailResponse {
@@ -242,10 +243,32 @@ export function sendMessage(sessionId: string, content: string): Promise<Message
   })
 }
 
-export function finishSession(sessionId: string): Promise<Evaluation> {
+export function finishSession(
+  sessionId: string,
+  language?: SessionLanguage,
+  signal?: AbortSignal,
+): Promise<Evaluation> {
   return request<Evaluation>(`/api/sessions/${encodeURIComponent(sessionId)}/finish`, {
     method: 'POST',
+    signal,
+    // Feedback explanations are generated in the language chosen in the UI;
+    // omitting it lets the backend fall back to the session language.
+    ...(language ? { body: JSON.stringify({ language }) } : {}),
   })
+}
+
+/** Fetch the evaluation prose in the requested language (translated + cached server-side). */
+export function translateEvaluation(
+  sessionId: string,
+  language: SessionLanguage,
+): Promise<Evaluation> {
+  return request<Evaluation>(
+    `/api/sessions/${encodeURIComponent(sessionId)}/evaluation/translate`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ language }),
+    },
+  )
 }
 
 /** Map backend error codes and network failures to i18n keys under `errors.*`. */

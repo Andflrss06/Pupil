@@ -181,7 +181,7 @@ export default function NewSession() {
             >
               {t('new.backHome')}
             </Link>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <ThemeToggle />
               <LanguageSwitcher />
             </div>
@@ -272,6 +272,7 @@ export default function NewSession() {
             type="button"
             onClick={start}
             disabled={!ready || submitting}
+            aria-describedby="new-start-hint"
             className="start-button mt-3.5"
           >
             <span>{submitting ? t('new.preparing') : t('new.start')}</span>
@@ -294,6 +295,7 @@ export default function NewSession() {
           </button>
 
           <p
+            id="new-start-hint"
             aria-live="polite"
             className={`mt-2 min-h-[1.1rem] text-center text-[11.5px] leading-tight ${
               submitError ? 'text-[color:var(--alert)]' : 'text-[color:var(--ink-muted)]'

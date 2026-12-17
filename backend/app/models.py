@@ -76,6 +76,20 @@ class Evaluation(SQLModel, table=True):
     )
 
 
+class EvaluationText(SQLModel, table=True):
+    """Cached language copies of an evaluation's explanatory text.
+
+    Scores are language-neutral and stay on ``Evaluation``. One row per
+    evaluation records the language the text was generated in and a map of
+    lazily translated copies keyed by language code, so switching the UI
+    language reuses a translation instead of calling the model again.
+    """
+
+    evaluation_id: UUID = Field(foreign_key="evaluation.id", primary_key=True)
+    source_language: str = Field(default="en", max_length=5)
+    copies: dict = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
+
+
 class Material(SQLModel, table=True):
     """Uploaded study material whose extracted text is attached to a session."""
 

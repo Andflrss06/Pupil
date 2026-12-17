@@ -1,7 +1,7 @@
 import logging
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Body, Depends, HTTPException, status
 from fastapi.responses import JSONResponse
 from sqlmodel import Session as DBSession
 from sqlmodel import func, select
@@ -10,16 +10,28 @@ from app import gemini_client
 from app.config import settings
 from app.db import get_session
 from app.deps import get_device
-from app.models import Device, Evaluation, Material, Message, Session, SessionContext, utc_now
+from app.models import (
+    Device,
+    Evaluation,
+    EvaluationText,
+    Material,
+    Message,
+    Session,
+    SessionContext,
+    utc_now,
+)
 from app.prompts import (
     build_evaluation_prompt,
     build_first_message,
     build_materials_digest_prompt,
     build_opening_instruction,
     build_system_prompt,
+    build_translation_prompt,
 )
 from app.schemas import (
     EvaluationOut,
+    EvaluationTranslateRequest,
+    FinishRequest,
     MessageCreate,
     MessageOut,
     MessageReplyOut,
@@ -33,6 +45,43 @@ from app.traits import SUPPORTED_LANGUAGES, validate_trait_ids
 
 router = APIRouter(prefix="/api/sessions", tags=["sessions"])
 logger = logging.getLogger(__name__)
+
+
+def _evaluation_out(
+    evaluation: Evaluation,
+    *,
+    language: str,
+    prose: dict | None = None,
+    evaluated_with_fallback: bool = False,
+) -> EvaluationOut:
+    """Build the public evaluation DTO, optionally with translated prose."""
+    if prose is not None:
+        strengths = prose.get("strengths", evaluation.strengths)
+        gaps = prose.get("gaps", evaluation.gaps)
+        summary = prose.get("summary", evaluation.summary)
+        suggested_next = prose.get("suggested_next", evaluation.suggested_next)
+    else:
+        strengths = evaluation.strengths
+        gaps = evaluation.gaps
+        summary = evaluation.summary
+        suggested_next = evaluation.suggested_next
+
+    return EvaluationOut(
+        id=evaluation.id,
+        session_id=evaluation.session_id,
+        score_total=evaluation.score_total,
+        score_clarity=evaluation.score_clarity,
+        score_accuracy=evaluation.score_accuracy,
+        score_analogies=evaluation.score_analogies,
+        score_adaptation=evaluation.score_adaptation,
+        strengths=strengths,
+        gaps=gaps,
+        summary=summary,
+        suggested_next=suggested_next,
+        created_at=evaluation.created_at,
+        evaluated_with_fallback=evaluated_with_fallback,
+        language=language,
+    )
 
 
 def _generate_opening_with_fallback(
@@ -477,6 +526,13 @@ def get_session_detail(
     evaluation = db.exec(
         select(Evaluation).where(Evaluation.session_id == db_session.id)
     ).first()
+    evaluation_out: EvaluationOut | None = None
+    if evaluation is not None:
+        text_row = db.get(EvaluationText, evaluation.id)
+        evaluation_out = _evaluation_out(
+            evaluation,
+            language=text_row.source_language if text_row else db_session.language,
+        )
 
     materials = db.exec(
         select(Material)
@@ -506,24 +562,7 @@ def get_session_detail(
             )
             for m in messages
         ],
-        evaluation=(
-            EvaluationOut(
-                id=evaluation.id,
-                session_id=evaluation.session_id,
-                score_total=evaluation.score_total,
-                score_clarity=evaluation.score_clarity,
-                score_accuracy=evaluation.score_accuracy,
-                score_analogies=evaluation.score_analogies,
-                score_adaptation=evaluation.score_adaptation,
-                strengths=evaluation.strengths,
-                gaps=evaluation.gaps,
-                summary=evaluation.summary,
-                suggested_next=evaluation.suggested_next,
-                created_at=evaluation.created_at,
-            )
-            if evaluation
-            else None
-        ),
+        evaluation=evaluation_out,
         materials=[
             SessionMaterialOut(id=m.id, filename=m.filename, kind=m.kind, used=m.used)
             for m in materials
@@ -534,6 +573,7 @@ def get_session_detail(
 @router.post("/{session_id}/finish", response_model=EvaluationOut)
 def finish_session(
     session_id: UUID,
+    payload: FinishRequest | None = Body(default=None),
     device: Device = Depends(get_device),
     db: DBSession = Depends(get_session),
 ) -> EvaluationOut | JSONResponse:
@@ -551,19 +591,10 @@ def finish_session(
         select(Evaluation).where(Evaluation.session_id == db_session.id)
     ).first()
     if existing_eval is not None:
-        return EvaluationOut(
-            id=existing_eval.id,
-            session_id=existing_eval.session_id,
-            score_total=existing_eval.score_total,
-            score_clarity=existing_eval.score_clarity,
-            score_accuracy=existing_eval.score_accuracy,
-            score_analogies=existing_eval.score_analogies,
-            score_adaptation=existing_eval.score_adaptation,
-            strengths=existing_eval.strengths,
-            gaps=existing_eval.gaps,
-            summary=existing_eval.summary,
-            suggested_next=existing_eval.suggested_next,
-            created_at=existing_eval.created_at,
+        text_row = db.get(EvaluationText, existing_eval.id)
+        return _evaluation_out(
+            existing_eval,
+            language=text_row.source_language if text_row else db_session.language,
         )
 
     if db_session.turn_count < 2:
@@ -587,12 +618,24 @@ def finish_session(
     ).first()
     study_digest = ctx.digest if (ctx and ctx.materials_relevant) else None
 
+    # Feedback explanations follow the language chosen in the UI at finish time;
+    # the topic title itself is never translated. Falls back to the session
+    # language when the client does not send one.
+    evaluation_language = db_session.language
+    if payload is not None and payload.language is not None:
+        if payload.language not in SUPPORTED_LANGUAGES:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"language must be one of: {', '.join(SUPPORTED_LANGUAGES)}",
+            )
+        evaluation_language = payload.language
+
     system_instruction, evaluation_input = build_evaluation_prompt(
         topic_title=db_session.topic_title,
         source_text=db_session.source_text,
         trait_ids=db_session.trait_ids,
         transcript=transcript,
-        language=db_session.language,
+        language=evaluation_language,
         study_digest=study_digest,
     )
 
@@ -613,23 +656,109 @@ def finish_session(
     db_session.status = "finished"
     db_session.finished_at = utc_now()
 
+    # Remember which language the stored prose was generated in so the Result
+    # card can translate it on demand when the UI language changes later.
+    evaluation_text = EvaluationText(
+        evaluation_id=evaluation.id,
+        source_language=evaluation_language,
+        copies={},
+    )
+
     db.add(evaluation)
+    db.add(evaluation_text)
     db.add(db_session)
     db.commit()
     db.refresh(evaluation)
 
-    return EvaluationOut(
-        id=evaluation.id,
-        session_id=evaluation.session_id,
-        score_total=evaluation.score_total,
-        score_clarity=evaluation.score_clarity,
-        score_accuracy=evaluation.score_accuracy,
-        score_analogies=evaluation.score_analogies,
-        score_adaptation=evaluation.score_adaptation,
-        strengths=evaluation.strengths,
-        gaps=evaluation.gaps,
-        summary=evaluation.summary,
-        suggested_next=evaluation.suggested_next,
-        created_at=evaluation.created_at,
+    return _evaluation_out(
+        evaluation,
+        language=evaluation_language,
+        evaluated_with_fallback=used_fallback,
+    )
+
+
+@router.post("/{session_id}/evaluation/translate", response_model=EvaluationOut)
+def translate_evaluation(
+    session_id: UUID,
+    payload: EvaluationTranslateRequest,
+    device: Device = Depends(get_device),
+    db: DBSession = Depends(get_session),
+) -> EvaluationOut:
+    """Return the evaluation prose in the requested language, translating and caching on demand.
+
+    Scores are language-neutral and stay unchanged; only summary, strengths,
+    gaps, and suggested_next are translated. The topic title is never passed
+    through as translatable output and is kept verbatim inside sentences.
+    """
+    db_session = db.exec(
+        select(Session).where(Session.id == session_id, Session.device_id == device.id)
+    ).first()
+    if db_session is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Session not found",
+        )
+
+    evaluation = db.exec(
+        select(Evaluation).where(Evaluation.session_id == db_session.id)
+    ).first()
+    if evaluation is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Evaluation not found",
+        )
+
+    if payload.language not in SUPPORTED_LANGUAGES:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"language must be one of: {', '.join(SUPPORTED_LANGUAGES)}",
+        )
+
+    text_row = db.get(EvaluationText, evaluation.id)
+    # Evaluations created before the language record existed were always
+    # generated in the session language.
+    source_language = text_row.source_language if text_row else db_session.language
+
+    if payload.language == source_language:
+        return _evaluation_out(evaluation, language=source_language)
+
+    cached = (text_row.copies or {}).get(payload.language) if text_row else None
+    if cached is not None:
+        return _evaluation_out(evaluation, language=payload.language, prose=cached)
+
+    system_instruction, translation_input = build_translation_prompt(
+        topic_title=db_session.topic_title,
+        language=payload.language,
+        feedback={
+            "strengths": evaluation.strengths,
+            "gaps": evaluation.gaps,
+            "summary": evaluation.summary,
+            "suggested_next": evaluation.suggested_next,
+        },
+    )
+    translated, used_fallback = gemini_client.translate_evaluation(
+        system_instruction, translation_input
+    )
+    prose = {
+        "strengths": translated.strengths,
+        "gaps": translated.gaps,
+        "summary": translated.summary,
+        "suggested_next": translated.suggested_next,
+    }
+
+    if text_row is None:
+        text_row = EvaluationText(
+            evaluation_id=evaluation.id,
+            source_language=source_language,
+            copies={},
+        )
+    text_row.copies = {**(text_row.copies or {}), payload.language: prose}
+    db.add(text_row)
+    db.commit()
+
+    return _evaluation_out(
+        evaluation,
+        language=payload.language,
+        prose=prose,
         evaluated_with_fallback=used_fallback,
     )

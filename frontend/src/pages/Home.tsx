@@ -98,7 +98,7 @@ export default function Home() {
           leaving ? 'is-leaving' : ''
         }`}
       >
-        <header className="flex items-center justify-between gap-4 pt-7">
+        <header className="flex flex-wrap items-center justify-between gap-4 pt-7">
           <ThemeToggle />
           <LanguageSwitcher />
         </header>
@@ -157,11 +157,11 @@ export default function Home() {
                         className="flex min-h-[44px] items-start justify-between gap-3 py-3 transition-colors hover:bg-[color:var(--paper-raised)]"
                       >
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-[15px] font-semibold leading-snug text-ink">
+                          <p className="break-words text-[15px] font-semibold leading-snug text-ink">
                             {item.topic_title}
                           </p>
                           {profile && (
-                            <p className="mt-0.5 truncate font-serif text-[13px] italic text-[color:var(--ink-muted)]">
+                            <p className="mt-0.5 break-words font-serif text-[13px] italic text-[color:var(--ink-muted)]">
                               {profile}
                             </p>
                           )}

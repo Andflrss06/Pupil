@@ -195,7 +195,7 @@ The world is flat paper with three lifted pieces: the sheet, the taped slip, and
 
 ## Shapes
 
-Almost nothing is rounded. Leaves are bare words, buttons are rectangles, the slip is a rectangle, and the page tape is a cut strip that straddles the sheet's top edge, half above and half below. The only radii are a 2px softening on highlighter marks and the full-round spine nodes — a 10px dot with a 3px paper ring. Rules are hand-made: the title underline is 212px wide, 3px thick, rotated -0.5°; the spine is 2px and rotated a quarter degree; the slip is rotated -0.45°; tape strips are rotated between 0.8° and -1.6°.
+Almost nothing is rounded. Leaves are words with a quiet 35%-ink underline at rest (40% in dark), buttons are rectangles, the slip is a rectangle, and the page tape is a cut strip that straddles the sheet's top edge, half above and half below. The only radii are a 2px softening on highlighter marks and the full-round spine nodes — a 10px dot with a 3px paper ring. Rules are hand-made: the title underline is 212px wide, 3px thick, rotated -0.5°; the spine is 2px and rotated a quarter degree; the slip is rotated -0.45°; tape strips are rotated between 0.8° and -1.6°.
 
 ## Components
 
@@ -203,7 +203,7 @@ Almost nothing is rounded. Leaves are bare words, buttons are rectangles, the sl
 
 **Topic headline.** A borderless textarea that reads as the poster's title. It wraps, grows with the content, caps at 120 characters, and refuses newlines. Empty, it shows a muted question; filled, it is full ink. The 212px hand rule below it is the field's only chrome. Focus is the global 2px ink ring.
 
-**Poster leaf.** A 44px-tall bare word button with a 4px horizontal pad (6px from 640px). Hover adds a thin ink underline. Selected leaves get the 62% highlighter swipe, which extends 2px left and 6px right of the word, sits 1.15em tall, and draws in over 260ms. Blocked leaves are muted, struck through, still focusable, and explain themselves when activated.
+**Poster leaf.** A 44px-tall word button with a 4px horizontal pad (6px from 640px) and a quiet 1px underline at rest (`--underline`: 35% ink light, 40% dark, 4px offset). Hover darkens the underline to ink-muted and drops it to 5px. Selected leaves get the 62% highlighter swipe, which extends 2px left and 6px right of the word, sits 1.15em tall, and draws in over 260ms. Blocked leaves are muted, struck through, still focusable, and explain themselves when activated.
 
 **Branch.** A black node on the spine, a 15px semibold sentence-case question in ink, an optional quiet limit at the right, and a wrapped run of leaves. There is no rule under a branch heading; the spine is the only line.
 

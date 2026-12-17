@@ -100,6 +100,22 @@ class MessageCreate(BaseModel):
     content: str = Field(min_length=1)
 
 
+class FinishRequest(BaseModel):
+    """Optional body for POST /api/sessions/{id}/finish.
+
+    ``language`` is the language the user has chosen in the UI when finishing;
+    feedback text is generated in it. Omit it to fall back to the session language.
+    """
+
+    language: str | None = None
+
+
+class EvaluationTranslateRequest(BaseModel):
+    """Request body for POST /api/sessions/{id}/evaluation/translate."""
+
+    language: str
+
+
 class MessageReplyOut(BaseModel):
     """Response body for POST /api/sessions/{id}/messages (the student's reply)."""
 
@@ -135,6 +151,15 @@ class EvaluationLLMOut(BaseModel):
     suggested_next: str | None = None
 
 
+class EvaluationTextLLMOut(BaseModel):
+    """Translated prose fields only; scores stay unchanged on the Evaluation row."""
+
+    strengths: list[str]
+    gaps: list[str]
+    summary: str
+    suggested_next: str | None = None
+
+
 class EvaluationOut(BaseModel):
     """Public evaluation response returned by finish and session detail."""
 
@@ -151,6 +176,7 @@ class EvaluationOut(BaseModel):
     suggested_next: str | None
     created_at: datetime
     evaluated_with_fallback: bool = False
+    language: str = "en"
 
 
 class SessionListItemOut(BaseModel):

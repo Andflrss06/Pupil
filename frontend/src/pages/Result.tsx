@@ -79,11 +79,14 @@ export default function Result() {
     }
   }, [fromFinish, location.pathname, navigate, playSound, session])
 
+  // The profile explanation follows the language chosen on this card (the
+  // switcher above), so it always matches the labels; the topic title below
+  // is rendered verbatim from the session and never translated.
+  const locale = i18n.resolvedLanguage ?? 'en'
   const profileSentence = useMemo(() => {
     if (!session) return null
-    const sessionT = i18n.getFixedT(session.language)
-    return buildProfileSentence(session.trait_ids, sessionT, session.language)
-  }, [session, i18n])
+    return buildProfileSentence(session.trait_ids, t, locale)
+  }, [session, t, locale])
 
   if (loading) {
     return (
@@ -99,7 +102,7 @@ export default function Result() {
               <Link to="/" className={backLinkClass}>
                 {t('result.backHome')}
               </Link>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <ThemeToggle />
                 <LanguageSwitcher />
               </div>
@@ -127,7 +130,7 @@ export default function Result() {
               <Link to="/" className={backLinkClass}>
                 {t('result.backHome')}
               </Link>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <ThemeToggle />
                 <LanguageSwitcher />
               </div>
@@ -199,13 +202,13 @@ export default function Result() {
               <Link to="/" className={backLinkClass}>
                 {t('result.backHome')}
               </Link>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <ThemeToggle />
                 <LanguageSwitcher />
               </div>
             </div>
 
-            <h1 className="mt-2 text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-ink sm:text-[34px]">
+            <h1 className="mt-2 break-words text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-ink sm:text-[34px]">
               {session.topic_title}
             </h1>
             <div aria-hidden="true" className="title-rule" />

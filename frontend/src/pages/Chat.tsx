@@ -8,6 +8,7 @@ import {
   getSession,
   sendMessage,
   type SessionDetailResponse,
+  type SessionLanguage,
 } from '../api/client'
 import Composer from '../components/Composer'
 import {
@@ -41,15 +42,29 @@ export default function Chat() {
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const [finishing, setFinishing] = useState(false)
+  const [finishSlow, setFinishSlow] = useState(false)
+  const [finishTimedOut, setFinishTimedOut] = useState(false)
   const [confirmingFinish, setConfirmingFinish] = useState(false)
   const [actionErrorKey, setActionErrorKey] = useState<string | null>(null)
   const finishTriggerRef = useRef<HTMLButtonElement>(null)
   const confirmFinishRef = useRef<HTMLButtonElement>(null)
+  const finishPanelRef = useRef<HTMLDivElement>(null)
+  const finishAbortRef = useRef<AbortController | null>(null)
   const { playSound } = useSound()
 
   useEffect(() => {
-    if (confirmingFinish) confirmFinishRef.current?.focus()
-  }, [confirmingFinish])
+    if (confirmingFinish && !finishing) confirmFinishRef.current?.focus()
+  }, [confirmingFinish, finishing])
+
+  // The primary button becomes disabled while evaluating; keep focus inside
+  // the confirmation panel so keyboard users are not dropped back to the page.
+  useEffect(() => {
+    if (finishing) finishPanelRef.current?.focus()
+  }, [finishing])
+
+  useEffect(() => {
+    return () => finishAbortRef.current?.abort()
+  }, [])
 
   const handleVoiceTranscript = useCallback((transcript: string) => {
     setDraft((prev) => (prev.trim() ? `${prev.trimEnd()} ${transcript}` : transcript))
@@ -174,21 +189,47 @@ export default function Chat() {
 
   function cancelFinishConfirm() {
     setConfirmingFinish(false)
+    setFinishSlow(false)
+    setFinishTimedOut(false)
     window.requestAnimationFrame(() => finishTriggerRef.current?.focus())
   }
 
   async function handleFinish() {
     if (!sessionId || turnCount < 2 || sending || finishing) return
     setFinishing(true)
+    setFinishSlow(false)
+    setFinishTimedOut(false)
     setActionErrorKey(null)
+
+    // The backend evaluates synchronously. Keep the wait visible, then stop
+    // waiting after a generous limit so the page never hangs forever.
+    const controller = new AbortController()
+    finishAbortRef.current = controller
+    const slowTimer = window.setTimeout(() => setFinishSlow(true), 12000)
+    const timeoutTimer = window.setTimeout(() => controller.abort(), 90000)
+
     try {
-      await finishSession(sessionId)
+      // Feedback explanations match the language chosen in the UI now;
+      // the topic title itself stays exactly as entered.
+      const locale = i18n.resolvedLanguage ?? 'en'
+      const language: SessionLanguage = locale === 'es' || locale === 'hi' ? locale : 'en'
+      await finishSession(sessionId, language, controller.signal)
       navigate(`/result/${sessionId}`, { state: { fromFinish: true } })
     } catch (error) {
-      setActionErrorKey(getErrorTranslationKey(error))
-      setFinishing(false)
-      setConfirmingFinish(false)
-      window.requestAnimationFrame(() => finishTriggerRef.current?.focus())
+      if (controller.signal.aborted) {
+        setFinishTimedOut(true)
+        setFinishing(false)
+        window.requestAnimationFrame(() => confirmFinishRef.current?.focus())
+      } else {
+        setActionErrorKey(getErrorTranslationKey(error))
+        setFinishing(false)
+        setConfirmingFinish(false)
+        window.requestAnimationFrame(() => finishTriggerRef.current?.focus())
+      }
+    } finally {
+      window.clearTimeout(slowTimer)
+      window.clearTimeout(timeoutTimer)
+      finishAbortRef.current = null
     }
   }
 
@@ -203,7 +244,7 @@ export default function Chat() {
             >
               {t('chat.backHome')}
             </Link>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <ThemeToggle />
               <LanguageSwitcher />
             </div>
@@ -227,7 +268,7 @@ export default function Chat() {
             >
               {t('chat.backHome')}
             </Link>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <ThemeToggle />
               <LanguageSwitcher />
             </div>
@@ -263,7 +304,7 @@ export default function Chat() {
   return (
     <main className="paper-grain h-dvh overflow-hidden bg-paper">
       <div className="mx-auto flex h-full min-h-0 w-full max-w-sheet flex-col px-5 sm:border-x sm:border-[color:var(--rule-soft)] sm:px-8">
-        <header className="shrink-0 border-b border-[color:var(--rule)] pb-4 pt-4">
+        <header className="chat-header shrink-0 border-b border-[color:var(--rule)] pb-4 pt-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Link
               to="/"
@@ -271,19 +312,19 @@ export default function Chat() {
             >
               {t('chat.backHome')}
             </Link>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <ThemeToggle />
               <LanguageSwitcher />
             </div>
           </div>
 
-          <h1 className="mt-2 text-[26px] font-bold leading-[1.1] tracking-[-0.02em] text-ink sm:text-[32px]">
+          <h1 className="mt-2 break-words text-[26px] font-bold leading-[1.1] tracking-[-0.02em] text-ink sm:text-[32px]">
             {session.topic_title}
           </h1>
-          <div aria-hidden="true" className="title-rule" />
+          <div aria-hidden="true" className="title-rule chat-title-rule" />
 
           {profileSentence && (
-            <p className="mt-2.5 font-serif text-[14.5px] italic leading-relaxed text-[color:var(--ink-muted)]">
+            <p className="chat-profile mt-2.5 font-serif text-[14.5px] italic leading-relaxed text-[color:var(--ink-muted)]">
               {profileSentence.text}
             </p>
           )}
@@ -312,7 +353,7 @@ export default function Chat() {
           retryDisabled={sending || finishing}
         />
 
-        <footer className="shrink-0 border-t border-[color:var(--rule)] bg-paper pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3">
+        <footer className="chat-footer shrink-0 border-t border-[color:var(--rule)] bg-paper pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3">
           <div className="space-y-2.5">
             {(actionErrorKey || voiceErrorKey) && (
               <p
@@ -343,7 +384,9 @@ export default function Chat() {
               </div>
             ) : confirmingFinish ? (
               <div
+                ref={finishPanelRef}
                 role="group"
+                tabIndex={-1}
                 aria-labelledby="finish-confirm-title"
                 aria-describedby="finish-confirm-body"
                 onKeyDown={(event) => {
@@ -356,16 +399,25 @@ export default function Chat() {
               >
                 <p
                   id="finish-confirm-title"
+                  role={finishTimedOut ? 'alert' : undefined}
                   className="text-[14px] font-semibold leading-snug text-ink"
                 >
-                  {t('chat.finishConfirmTitle')}
+                  {finishTimedOut ? t('chat.finishTimeoutTitle') : t('chat.finishConfirmTitle')}
                 </p>
                 <p
                   id="finish-confirm-body"
                   className="mt-1 text-[13px] leading-snug text-[color:var(--ink-muted)]"
                 >
-                  {t('chat.finishConfirmBody')}
+                  {finishTimedOut ? t('chat.finishTimeoutBody') : t('chat.finishConfirmBody')}
                 </p>
+                {finishing && finishSlow && (
+                  <p
+                    role="status"
+                    className="mt-2 text-[12px] leading-snug text-[color:var(--ink-muted)]"
+                  >
+                    {t('chat.finishSlow')}
+                  </p>
+                )}
                 <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
                   <button
                     ref={confirmFinishRef}
@@ -375,7 +427,13 @@ export default function Chat() {
                     aria-busy={finishing || undefined}
                     className="inline-flex min-h-[44px] items-center justify-center gap-2 border border-ink bg-transparent px-4 text-[14px] font-semibold text-ink transition-colors hover:bg-[color:var(--rule-soft)] disabled:cursor-wait disabled:opacity-60"
                   >
-                    <span>{finishing ? t('chat.finishing') : t('chat.finish')}</span>
+                    <span>
+                      {finishTimedOut
+                        ? t('chat.finishRetry')
+                        : finishing
+                          ? t('chat.finishing')
+                          : t('chat.finish')}
+                    </span>
                     {finishing && (
                       <span className="inline-flex items-center gap-1" aria-hidden="true">
                         <span className="typing-dot h-1.5 w-1.5 rounded-full bg-ink" />
@@ -384,14 +442,23 @@ export default function Chat() {
                       </span>
                     )}
                   </button>
-                  <button
-                    type="button"
-                    onClick={cancelFinishConfirm}
-                    disabled={finishing}
-                    className="inline-flex min-h-[44px] items-center px-1 text-[13.5px] font-semibold text-[color:var(--ink-muted)] underline decoration-1 underline-offset-4 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    {t('chat.keepExplaining')}
-                  </button>
+                  {finishTimedOut ? (
+                    <Link
+                      to="/"
+                      className="inline-flex min-h-[44px] items-center px-1 text-[13.5px] font-semibold text-[color:var(--ink-muted)] underline decoration-1 underline-offset-4 hover:text-ink"
+                    >
+                      {t('chat.backHome')}
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={cancelFinishConfirm}
+                      disabled={finishing}
+                      className="inline-flex min-h-[44px] items-center px-1 text-[13.5px] font-semibold text-[color:var(--ink-muted)] underline decoration-1 underline-offset-4 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      {t('chat.keepExplaining')}
+                    </button>
+                  )}
                 </div>
               </div>
             ) : (
@@ -446,7 +513,10 @@ export default function Chat() {
                     <button
                       ref={finishTriggerRef}
                       type="button"
-                      onClick={() => setConfirmingFinish(true)}
+                      onClick={() => {
+                        setFinishTimedOut(false)
+                        setConfirmingFinish(true)
+                      }}
                       disabled={!canFinish}
                       className="inline-flex min-h-[44px] w-full items-center justify-between gap-3 border border-ink bg-transparent px-4 text-left text-[14px] font-semibold leading-snug text-ink transition-colors hover:bg-[color:var(--rule-soft)] disabled:cursor-not-allowed disabled:opacity-40"
                     >
