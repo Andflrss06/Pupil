@@ -14,6 +14,9 @@
     "starting": "Starting session...",
     "preparing": "Preparing your student...",
     "startHint": "Name the topic and pick who's listening to start.",
+    "missingTopic": "Add a topic to start.",
+    "missingListener": "Pick who's listening to start.",
+    "missingUpload": "Wait for uploads to finish.",
     "profileEmpty": "Nobody yet.",
     "profileEmptyHint": "Pick traits and the student appears here."
   },
@@ -27,7 +30,14 @@
   "builder": {
     "loading": "Loading student options...",
     "seeMore": "See more ({{count}})",
-    "seeFewer": "See fewer"
+    "seeFewer": "See fewer",
+    "hintLabel": "What does {{category}} mean?",
+    "hints": {
+      "age_level": "Sets who the student is — their age and background. This shapes the vocabulary, tone, and pace they use while you explain.",
+      "interest": "Picks what the student cares about, so they can connect your explanation to things they already enjoy.",
+      "accessibility": "Tells the student how you learn best, so explanations are easier to follow — for example shorter sentences or concrete examples.",
+      "personality": "Sets the student's attitude, like curious, sceptical, impatient, or shy, which changes the questions they ask."
+    }
   },
   "reason": {
     "conflict": "clashes with {{name}}",

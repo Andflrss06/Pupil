@@ -65,7 +65,30 @@
   }
 
   .topic-input {
-    @apply block w-full resize-none overflow-hidden bg-transparent p-0 text-[32px] font-bold leading-[1.05] tracking-[-0.025em] text-ink outline-none sm:text-[40px];
+    @apply relative block w-full resize-none overflow-hidden bg-transparent p-0 text-[20px] font-bold leading-[1.15] tracking-[-0.02em] text-ink outline-none sm:text-[24px];
+    overflow-wrap: break-word;
+  }
+
+  .topic-input::placeholder {
+    color: var(--ink-muted);
+    opacity: 1;
+  }
+
+  /* Invisible mirror of the textarea text, parked behind it. Only the
+     highlighter wash on its glyphs shows, so typed text looks marked
+     without needing HTML inside the textarea itself. Font metrics must
+     stay in step with .topic-input above. */
+  .topic-highlight {
+    @apply pointer-events-none absolute inset-0 overflow-hidden text-[20px] font-bold leading-[1.15] tracking-[-0.02em] text-transparent sm:text-[24px];
+    overflow-wrap: break-word;
+    white-space: pre-wrap;
+  }
+
+  .topic-highlight-mark {
+    background: var(--highlight-wash);
+    border-radius: 1px;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
   }
 
   .title-rule {
