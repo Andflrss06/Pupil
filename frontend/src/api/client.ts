@@ -267,18 +267,55 @@ export async function translateEvaluation(
     suggested_next: string | null
   },
 ): Promise<EvaluationTranslation> {
-  // Try browser-side translation first (uses the user's own IP, avoiding Render shared-IP rate limits).
-  if (sourceEvaluation && sourceEvaluation.sourceLang !== lang) {
+  const cacheKey = `pupil.eval_tr.${sessionId}.${lang}`
+  try {
+    const cached = window.localStorage.getItem(cacheKey)
+    if (cached) {
+      return JSON.parse(cached) as EvaluationTranslation
+    }
+  } catch {
+    // Ignore localStorage errors.
+  }
+
+  const saveCache = (result: EvaluationTranslation): EvaluationTranslation => {
     try {
-      const sep = '\n|||\n'
-      const texts: string[] = [
-        sourceEvaluation.summary,
-        ...sourceEvaluation.strengths,
-        ...sourceEvaluation.gaps,
-      ]
-      if (sourceEvaluation.suggested_next) {
-        texts.push(sourceEvaluation.suggested_next)
-      }
+      window.localStorage.setItem(cacheKey, JSON.stringify(result))
+    } catch {
+      // Ignore localStorage errors.
+    }
+    return result
+  }
+
+  // 1) Browser-side Google Translate gtx (uses user's own IP, no API key).
+  if (sourceEvaluation && sourceEvaluation.sourceLang !== lang) {
+    const sep = '\n|||\n'
+    const texts: string[] = [
+      sourceEvaluation.summary,
+      ...sourceEvaluation.strengths,
+      ...sourceEvaluation.gaps,
+    ]
+    if (sourceEvaluation.suggested_next) {
+      texts.push(sourceEvaluation.suggested_next)
+    }
+
+    const buildFromParts = (parts: string[]): EvaluationTranslation => {
+      const pick = (idx: number, fallback: string) =>
+        parts[idx] && parts[idx].length > 0 ? parts[idx] : fallback
+      const sStart = 1
+      const gStart = sStart + sourceEvaluation.strengths.length
+      const nIdx = gStart + sourceEvaluation.gaps.length
+      return saveCache({
+        language: lang,
+        summary: pick(0, sourceEvaluation.summary),
+        strengths: sourceEvaluation.strengths.map((item, i) => pick(sStart + i, item)),
+        gaps: sourceEvaluation.gaps.map((gap, i) => pick(gStart + i, gap)),
+        suggested_next: sourceEvaluation.suggested_next
+          ? pick(nIdx, sourceEvaluation.suggested_next)
+          : null,
+      })
+    }
+
+    try {
       const url =
         `https://translate.googleapis.com/translate_a/single?client=gtx` +
         `&sl=${encodeURIComponent(sourceEvaluation.sourceLang)}` +
@@ -291,33 +328,39 @@ export async function translateEvaluation(
           ? data[0].map((seg) => (typeof seg?.[0] === 'string' ? seg[0] : '')).join('')
           : ''
         if (joined.trim()) {
-          const parts = joined.split('|||').map((p) => p.trim())
-          const pick = (idx: number, fallback: string) =>
-            parts[idx] && parts[idx].length > 0 ? parts[idx] : fallback
-          const sStart = 1
-          const gStart = sStart + sourceEvaluation.strengths.length
-          const nIdx = gStart + sourceEvaluation.gaps.length
-          return {
-            language: lang,
-            summary: pick(0, sourceEvaluation.summary),
-            strengths: sourceEvaluation.strengths.map((item, i) => pick(sStart + i, item)),
-            gaps: sourceEvaluation.gaps.map((gap, i) => pick(gStart + i, gap)),
-            suggested_next: sourceEvaluation.suggested_next
-              ? pick(nIdx, sourceEvaluation.suggested_next)
-              : null,
-          }
+          return buildFromParts(joined.split('|||').map((p) => p.trim()))
         }
       }
     } catch {
-      // Fall back to backend endpoint below.
+      // Fall through to MyMemory.
+    }
+
+    // 2) Browser-side MyMemory fallback (500-char limit per request).
+    try {
+      const mmParts = await Promise.all(
+        texts.map(async (txt) => {
+          const mmUrl =
+            `https://api.mymemory.translated.net/get?q=${encodeURIComponent(txt.slice(0, 480))}` +
+            `&langpair=${encodeURIComponent(sourceEvaluation.sourceLang)}|${encodeURIComponent(lang)}`
+          const r = await fetch(mmUrl)
+          if (!r.ok) return txt
+          const json = (await r.json()) as { responseData?: { translatedText?: string } }
+          return json?.responseData?.translatedText?.trim() || txt
+        }),
+      )
+      return buildFromParts(mmParts)
+    } catch {
+      // Fall through to backend endpoint.
     }
   }
 
+  // 3) Backend fallback.
   try {
-    return await request<EvaluationTranslation>(
+    const backendRes = await request<EvaluationTranslation>(
       `/api/sessions/${encodeURIComponent(sessionId)}/evaluation/translate?lang=${encodeURIComponent(lang)}`,
       { method: 'POST' },
     )
+    return saveCache(backendRes)
   } catch (error) {
     if (error instanceof ApiError && error.status === 404 && error.detail === 'Not Found') {
       throw new ApiError(404, 'ai_unavailable', 'Translation endpoint not available yet')
