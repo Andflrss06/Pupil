@@ -107,6 +107,14 @@ export interface Evaluation {
   created_at: string
 }
 
+export interface EvaluationTranslation {
+  language: SessionLanguage
+  strengths: string[]
+  gaps: string[]
+  summary: string
+  suggested_next: string | null
+}
+
 export interface SessionDetailResponse {
   id: string
   device_id: string
@@ -246,6 +254,16 @@ export function finishSession(sessionId: string): Promise<Evaluation> {
   return request<Evaluation>(`/api/sessions/${encodeURIComponent(sessionId)}/finish`, {
     method: 'POST',
   })
+}
+
+export function translateEvaluation(
+  sessionId: string,
+  lang: SessionLanguage,
+): Promise<EvaluationTranslation> {
+  return request<EvaluationTranslation>(
+    `/api/sessions/${encodeURIComponent(sessionId)}/evaluation/translate?lang=${encodeURIComponent(lang)}`,
+    { method: 'POST' },
+  )
 }
 
 /** Map backend error codes and network failures to i18n keys under `errors.*`. */

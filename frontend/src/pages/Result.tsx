@@ -6,7 +6,10 @@ import {
   getErrorTranslationKey,
   getSession,
   restartSession,
+  translateEvaluation,
+  type EvaluationTranslation,
   type SessionDetailResponse,
+  type SessionLanguage,
 } from '../api/client'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 import ScoreCard from '../components/ScoreCard'
@@ -37,6 +40,15 @@ export default function Result() {
   const [errorKey, setErrorKey] = useState<string | null>(null)
   const [restarting, setRestarting] = useState(false)
   const [restartErrorKey, setRestartErrorKey] = useState<string | null>(null)
+  const [translatedByLang, setTranslatedByLang] = useState<
+    Partial<Record<SessionLanguage, EvaluationTranslation>>
+  >({})
+  const [translating, setTranslating] = useState(false)
+  const [translateErrorKey, setTranslateErrorKey] = useState<string | null>(null)
+
+  const resolvedLang = i18n.resolvedLanguage ?? 'en'
+  const activeLang: SessionLanguage =
+    resolvedLang === 'es' || resolvedLang === 'hi' ? resolvedLang : 'en'
 
   const loadResult = useCallback(async () => {
     if (!sessionId) {
@@ -50,6 +62,18 @@ export default function Result() {
     try {
       const data = await getSession(sessionId)
       setSession(data)
+      if (data.evaluation) {
+        const evalData = data.evaluation
+        setTranslatedByLang({
+          [data.language]: {
+            language: data.language,
+            strengths: evalData.strengths,
+            gaps: evalData.gaps,
+            summary: evalData.summary,
+            suggested_next: evalData.suggested_next,
+          },
+        })
+      }
     } catch (error) {
       if (error instanceof ApiError && (error.status === 404 || error.status === 403)) {
         setNotFound(true)
@@ -79,11 +103,41 @@ export default function Result() {
     }
   }, [fromFinish, location.pathname, navigate, playSound, session])
 
+  // Translate evaluation content whenever the user switches UI language on the Result screen.
+  useEffect(() => {
+    if (!session || session.status !== 'finished' || !session.evaluation) return
+    if (translatedByLang[activeLang]) {
+      setTranslating(false)
+      setTranslateErrorKey(null)
+      return
+    }
+
+    let cancelled = false
+    setTranslating(true)
+    setTranslateErrorKey(null)
+
+    translateEvaluation(session.id, activeLang)
+      .then((translated) => {
+        if (cancelled) return
+        setTranslatedByLang((prev) => ({ ...prev, [activeLang]: translated }))
+        setTranslating(false)
+      })
+      .catch((error) => {
+        if (cancelled) return
+        setTranslateErrorKey(getErrorTranslationKey(error))
+        setTranslating(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [activeLang, session, translatedByLang])
+
+  // Render the student profile sentence in the active UI language so nothing stays mixed.
   const profileSentence = useMemo(() => {
     if (!session) return null
-    const sessionT = i18n.getFixedT(session.language)
-    return buildProfileSentence(session.trait_ids, sessionT, session.language)
-  }, [session, i18n])
+    return buildProfileSentence(session.trait_ids, t, activeLang)
+  }, [session, t, activeLang])
 
   if (loading) {
     return (
@@ -163,6 +217,7 @@ export default function Result() {
   }
 
   const { evaluation } = session
+  const displayedEval = translatedByLang[activeLang] ?? evaluation
 
   const retryParams = new URLSearchParams({ topic: session.topic_title })
   if (session.trait_ids.length > 0) {
@@ -220,12 +275,47 @@ export default function Result() {
           <div className="mt-6 space-y-6">
             <ScoreCard evaluation={evaluation} />
 
+            {translating && (
+              <p
+                role="status"
+                aria-live="polite"
+                className="font-serif text-[13.5px] italic text-[color:var(--ink-muted)]"
+              >
+                {t('result.translating')}
+              </p>
+            )}
+
+            {translateErrorKey && !translating && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border border-[color:var(--alert)] bg-[color:var(--paper-raised)] px-3 py-2 text-[13px] text-[color:var(--alert)]">
+                <span>{t(translateErrorKey)}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTranslateErrorKey(null)
+                    setTranslating(true)
+                    translateEvaluation(session.id, activeLang)
+                      .then((translated) => {
+                        setTranslatedByLang((prev) => ({ ...prev, [activeLang]: translated }))
+                        setTranslating(false)
+                      })
+                      .catch((err) => {
+                        setTranslateErrorKey(getErrorTranslationKey(err))
+                        setTranslating(false)
+                      })
+                  }}
+                  className="inline-flex min-h-[44px] items-center px-2 font-semibold text-ink underline decoration-1 underline-offset-4"
+                >
+                  {t('chat.retry')}
+                </button>
+              </div>
+            )}
+
             <section aria-labelledby="result-summary-heading">
               <h2 id="result-summary-heading" className={sectionHeadingClass}>
                 {t('result.summary')}
               </h2>
               <p className="mt-2 text-[15px] leading-relaxed text-ink">
-                {evaluation.summary}
+                {displayedEval.summary}
               </p>
             </section>
 
@@ -233,9 +323,9 @@ export default function Result() {
               <h2 id="result-strengths-heading" className={sectionHeadingClass}>
                 {t('result.strengths')}
               </h2>
-              {evaluation.strengths.length > 0 ? (
+              {displayedEval.strengths.length > 0 ? (
                 <ul className="mt-2 space-y-1.5 border-l-2 border-ink pl-3.5 text-[14.5px] leading-relaxed text-ink">
-                  {evaluation.strengths.map((item, idx) => (
+                  {displayedEval.strengths.map((item, idx) => (
                     <li key={idx}>{item}</li>
                   ))}
                 </ul>
@@ -250,9 +340,9 @@ export default function Result() {
               <h2 id="result-gaps-heading" className={sectionHeadingClass}>
                 {t('result.gaps')}
               </h2>
-              {evaluation.gaps.length > 0 ? (
+              {displayedEval.gaps.length > 0 ? (
                 <ul className="mt-2 space-y-1.5 border-l-2 border-ink pl-3.5 text-[14.5px] leading-relaxed text-ink">
-                  {evaluation.gaps.map((gap, idx) => (
+                  {displayedEval.gaps.map((gap, idx) => (
                     <li key={idx}>{gap}</li>
                   ))}
                 </ul>
@@ -263,7 +353,7 @@ export default function Result() {
               )}
             </section>
 
-            {evaluation.suggested_next && (
+            {displayedEval.suggested_next && (
               <section
                 aria-labelledby="result-next-heading"
                 className="border-t border-[color:var(--rule)] pt-4"
@@ -272,7 +362,7 @@ export default function Result() {
                   {t('result.suggestedNext')}
                 </h2>
                 <p className="mt-1.5 font-serif text-[15px] italic leading-relaxed text-ink">
-                  {evaluation.suggested_next}
+                  {displayedEval.suggested_next}
                 </p>
               </section>
             )}

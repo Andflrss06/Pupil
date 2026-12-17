@@ -331,3 +331,33 @@ SCORING & OUTPUT RULES:
     )
 
     return system_instruction, evaluation_input
+
+
+def build_evaluation_translation_prompt(
+    *,
+    strengths: list[str],
+    gaps: list[str],
+    summary: str,
+    suggested_next: str | None,
+    target_language: str,
+) -> tuple[str, str]:
+    """Build (system_instruction, json_payload) to translate evaluation feedback accurately."""
+    import json
+
+    language_name = LANGUAGE_NAMES.get(target_language, "English")
+    system_instruction = (
+        f"You are a precise educational translator. Translate all JSON text fields into natural, "
+        f"clear {language_name}. Keep the exact same meaning, tone, and array lengths. "
+        "Keep gaps as short concept names. If suggested_next is null, keep it null. "
+        "Return ONLY valid JSON matching the schema."
+    )
+    payload = json.dumps(
+        {
+            "strengths": strengths,
+            "gaps": gaps,
+            "summary": summary,
+            "suggested_next": suggested_next,
+        },
+        ensure_ascii=False,
+    )
+    return system_instruction, payload
