@@ -259,15 +259,66 @@ export function finishSession(sessionId: string): Promise<Evaluation> {
 export async function translateEvaluation(
   sessionId: string,
   lang: SessionLanguage,
+  sourceEvaluation?: {
+    sourceLang: SessionLanguage
+    strengths: string[]
+    gaps: string[]
+    summary: string
+    suggested_next: string | null
+  },
 ): Promise<EvaluationTranslation> {
+  // Try browser-side translation first (uses the user's own IP, avoiding Render shared-IP rate limits).
+  if (sourceEvaluation && sourceEvaluation.sourceLang !== lang) {
+    try {
+      const sep = '\n|||\n'
+      const texts: string[] = [
+        sourceEvaluation.summary,
+        ...sourceEvaluation.strengths,
+        ...sourceEvaluation.gaps,
+      ]
+      if (sourceEvaluation.suggested_next) {
+        texts.push(sourceEvaluation.suggested_next)
+      }
+      const url =
+        `https://translate.googleapis.com/translate_a/single?client=gtx` +
+        `&sl=${encodeURIComponent(sourceEvaluation.sourceLang)}` +
+        `&tl=${encodeURIComponent(lang)}` +
+        `&dt=t&q=${encodeURIComponent(texts.join(sep))}`
+      const res = await fetch(url)
+      if (res.ok) {
+        const data = (await res.json()) as [[string, ...unknown[]][]]
+        const joined = Array.isArray(data?.[0])
+          ? data[0].map((seg) => (typeof seg?.[0] === 'string' ? seg[0] : '')).join('')
+          : ''
+        if (joined.trim()) {
+          const parts = joined.split('|||').map((p) => p.trim())
+          const pick = (idx: number, fallback: string) =>
+            parts[idx] && parts[idx].length > 0 ? parts[idx] : fallback
+          const sStart = 1
+          const gStart = sStart + sourceEvaluation.strengths.length
+          const nIdx = gStart + sourceEvaluation.gaps.length
+          return {
+            language: lang,
+            summary: pick(0, sourceEvaluation.summary),
+            strengths: sourceEvaluation.strengths.map((item, i) => pick(sStart + i, item)),
+            gaps: sourceEvaluation.gaps.map((gap, i) => pick(gStart + i, gap)),
+            suggested_next: sourceEvaluation.suggested_next
+              ? pick(nIdx, sourceEvaluation.suggested_next)
+              : null,
+          }
+        }
+      }
+    } catch {
+      // Fall back to backend endpoint below.
+    }
+  }
+
   try {
     return await request<EvaluationTranslation>(
       `/api/sessions/${encodeURIComponent(sessionId)}/evaluation/translate?lang=${encodeURIComponent(lang)}`,
       { method: 'POST' },
     )
   } catch (error) {
-    // If the deployed backend doesn't have the translate route yet (generic 404 "Not Found"),
-    // avoid falsely telling the user "This session could not be found."
     if (error instanceof ApiError && error.status === 404 && error.detail === 'Not Found') {
       throw new ApiError(404, 'ai_unavailable', 'Translation endpoint not available yet')
     }
