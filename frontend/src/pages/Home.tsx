@@ -28,6 +28,10 @@ export default function Home() {
   const [loading, setLoading] = useState(true)
   const [errorKey, setErrorKey] = useState<string | null>(null)
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
+  const sessionsHeadingRef = useRef<HTMLHeadingElement>(null)
+  const loadingStatusRef = useRef<HTMLParagraphElement>(null)
+  const retryButtonRef = useRef<HTMLButtonElement>(null)
+  const retryingRef = useRef(false)
 
   const loadSessions = useCallback(async () => {
     setLoading(true)
@@ -45,6 +49,24 @@ export default function Home() {
   useEffect(() => {
     void loadSessions()
   }, [loadSessions])
+
+  useEffect(() => {
+    let frame: number | undefined
+    if (loading) {
+      if (retryingRef.current) {
+        frame = window.requestAnimationFrame(() => loadingStatusRef.current?.focus())
+      }
+    } else if (errorKey) {
+      retryingRef.current = false
+      frame = window.requestAnimationFrame(() => retryButtonRef.current?.focus())
+    } else if (retryingRef.current) {
+      retryingRef.current = false
+      frame = window.requestAnimationFrame(() => sessionsHeadingRef.current?.focus())
+    }
+    return () => {
+      if (frame !== undefined) window.cancelAnimationFrame(frame)
+    }
+  }, [loading, errorKey])
 
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
@@ -115,24 +137,43 @@ export default function Home() {
           </p>
         </section>
 
-        <section aria-labelledby="home-sessions-heading" className="mt-2 flex-1">
+        <section
+          aria-labelledby="home-sessions-heading"
+          aria-busy={loading || undefined}
+          className="mt-2 flex-1"
+        >
           <h2
+            ref={sessionsHeadingRef}
             id="home-sessions-heading"
+            tabIndex={-1}
             className="text-[16px] font-semibold leading-snug text-ink"
           >
             {t('home.recentHeading')}
           </h2>
 
           {loading ? (
-            <p className="mt-3 font-serif text-[14.5px] italic text-[color:var(--ink-muted)]">
+            <p
+              ref={loadingStatusRef}
+              role="status"
+              aria-live="polite"
+              aria-busy="true"
+              tabIndex={-1}
+              className="mt-3 font-serif text-[14.5px] italic text-[color:var(--ink-muted)]"
+            >
               {t('home.sessionsLoading')}
             </p>
           ) : errorKey ? (
             <div className="mt-3">
-              <p className="text-[14px] text-[color:var(--alert)]">{t(errorKey)}</p>
+              <p role="alert" aria-live="assertive" className="text-[14px] text-[color:var(--alert)]">
+                {t(errorKey)}
+              </p>
               <button
+                ref={retryButtonRef}
                 type="button"
-                onClick={() => void loadSessions()}
+                onClick={() => {
+                  retryingRef.current = true
+                  void loadSessions()
+                }}
                 className="mt-2 inline-flex min-h-[44px] items-center border border-ink px-4 text-[13.5px] font-semibold text-ink"
               >
                 {t('chat.retry')}

@@ -316,6 +316,7 @@ export default function MaterialUploader({ items, onChange }: MaterialUploaderPr
                     <button
                       type="button"
                       onClick={() => handleRetry(item)}
+                      aria-label={t('materials.retryFile', { name: item.filename })}
                       className="inline-flex min-h-[44px] items-center px-2.5 text-[12.5px] font-semibold text-ink underline decoration-2 underline-offset-4"
                     >
                       {t('chat.retry')}

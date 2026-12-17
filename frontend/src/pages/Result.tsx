@@ -45,6 +45,13 @@ export default function Result() {
   >({})
   const [translationErrorKey, setTranslationErrorKey] = useState<string | null>(null)
   const [translationAttempt, setTranslationAttempt] = useState(0)
+  const loadingStatusRef = useRef<HTMLParagraphElement>(null)
+  const errorHeadingRef = useRef<HTMLHeadingElement>(null)
+  const resultHeadingRef = useRef<HTMLHeadingElement>(null)
+  const retryingLoadRef = useRef(false)
+  const focusedResultRef = useRef<string | null>(null)
+  const restartStatusRef = useRef<HTMLSpanElement>(null)
+  const restartErrorRef = useRef<HTMLParagraphElement>(null)
 
   const resolvedLanguage = i18n.resolvedLanguage ?? 'en'
   const activeLanguage: SessionLanguage =
@@ -89,6 +96,36 @@ export default function Result() {
   useEffect(() => {
     void loadResult()
   }, [loadResult])
+
+  useEffect(() => {
+    let frame: number | undefined
+    if (loading) {
+      if (retryingLoadRef.current) {
+        frame = window.requestAnimationFrame(() => loadingStatusRef.current?.focus())
+      }
+    } else if (notFound || errorKey || !session) {
+      retryingLoadRef.current = false
+      frame = window.requestAnimationFrame(() => errorHeadingRef.current?.focus())
+    } else if (focusedResultRef.current !== sessionId) {
+      focusedResultRef.current = sessionId ?? null
+      frame = window.requestAnimationFrame(() => resultHeadingRef.current?.focus())
+    }
+    return () => {
+      if (frame !== undefined) window.cancelAnimationFrame(frame)
+    }
+  }, [loading, notFound, errorKey, session, sessionId])
+
+  useEffect(() => {
+    if (!restarting) return
+    const frame = window.requestAnimationFrame(() => restartStatusRef.current?.focus())
+    return () => window.cancelAnimationFrame(frame)
+  }, [restarting])
+
+  useEffect(() => {
+    if (!restartErrorKey) return
+    const frame = window.requestAnimationFrame(() => restartErrorRef.current?.focus())
+    return () => window.cancelAnimationFrame(frame)
+  }, [restartErrorKey])
 
   // Feedback prose follows the language chosen on this card. The backend
   // returns the original when the target matches, otherwise a cached or
@@ -142,7 +179,10 @@ export default function Result() {
 
   if (loading) {
     return (
-      <main className="paper-grain flex min-h-dvh items-center justify-center overflow-clip bg-paper p-4 sm:p-6">
+      <main
+        aria-busy="true"
+        className="paper-grain flex min-h-dvh items-center justify-center overflow-clip bg-paper p-4 sm:p-6"
+      >
         <div className={cardShellClass}>
           <span
             aria-hidden="true"
@@ -159,7 +199,14 @@ export default function Result() {
                 <LanguageSwitcher />
               </div>
             </header>
-            <p className="mt-16 font-serif text-[15px] italic text-[color:var(--ink-muted)]">
+            <p
+              ref={loadingStatusRef}
+              role="status"
+              aria-live="polite"
+              aria-busy="true"
+              tabIndex={-1}
+              className="mt-16 font-serif text-[15px] italic text-[color:var(--ink-muted)]"
+            >
               {t('result.loading')}
             </p>
           </div>
@@ -188,18 +235,29 @@ export default function Result() {
               </div>
             </header>
             <div className="mt-14">
-              <h1 className="text-[28px] font-bold leading-tight text-ink">
+              <h1
+                ref={errorHeadingRef}
+                tabIndex={-1}
+                className="text-[28px] font-bold leading-tight text-ink"
+              >
                 {notFound ? t('chat.notFoundTitle') : t('result.loadErrorTitle')}
               </h1>
               <div aria-hidden="true" className="title-rule" />
-              <p className="mt-4 max-w-[24rem] text-[15px] leading-relaxed text-[color:var(--ink-muted)]">
+              <p
+                role="alert"
+                aria-live="assertive"
+                className="mt-4 max-w-[24rem] text-[15px] leading-relaxed text-[color:var(--ink-muted)]"
+              >
                 {notFound ? t('chat.notFoundBody') : t(errorKey ?? 'errors.generic')}
               </p>
               {!notFound && (
                 <div className="mt-8">
                   <button
                     type="button"
-                    onClick={() => void loadResult()}
+                    onClick={() => {
+                      retryingLoadRef.current = true
+                      void loadResult()
+                    }}
                     className="inline-flex min-h-[44px] items-center border border-ink px-4 text-[14px] font-semibold text-ink"
                   >
                     {t('chat.retry')}
@@ -261,7 +319,11 @@ export default function Result() {
               </div>
             </div>
 
-            <h1 className="mt-2 break-words text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-ink sm:text-[34px]">
+            <h1
+              ref={resultHeadingRef}
+              tabIndex={-1}
+              className="mt-2 break-words text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-ink sm:text-[34px]"
+            >
               {session.topic_title}
             </h1>
             <div aria-hidden="true" className="title-rule" />
@@ -367,7 +429,13 @@ export default function Result() {
 
         <footer className="shrink-0 border-t border-[color:var(--rule)] bg-paper px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 sm:px-8">
           {restartErrorKey && (
-            <p role="alert" className="mb-2 text-[13px] text-[color:var(--alert)]">
+            <p
+              ref={restartErrorRef}
+              role="alert"
+              aria-live="assertive"
+              tabIndex={-1}
+              className="mb-2 text-[13px] text-[color:var(--alert)]"
+            >
               {t(restartErrorKey)}
             </p>
           )}
@@ -397,6 +465,7 @@ export default function Result() {
               type="button"
               onClick={() => void handleRestartSame()}
               disabled={restarting}
+              aria-busy={restarting || undefined}
               className="flex min-h-[52px] items-center justify-between gap-2 border border-ink bg-transparent px-2 py-2.5 text-left text-[15.5px] font-semibold leading-snug text-ink transition-colors hover:bg-[color:var(--rule-soft)] disabled:cursor-not-allowed disabled:opacity-40 sm:px-4"
             >
               <span>{restarting ? t('result.restarting') : t('result.restartSame')}</span>
@@ -418,6 +487,15 @@ export default function Result() {
               </svg>
             </button>
           </div>
+          <span
+            ref={restartStatusRef}
+            role="status"
+            aria-live="polite"
+            tabIndex={-1}
+            className="sr-only"
+          >
+            {restarting ? t('result.restarting') : ''}
+          </span>
 
           <div className="mt-1 flex flex-wrap items-center justify-end gap-x-4">
             <Link

@@ -23,6 +23,41 @@ import { useVoiceRecorder } from '../hooks/useVoiceRecorder'
 import { buildProfileSentence } from '../lib/profile'
 import { useSound } from '../lib/sound'
 
+const FINISH_SLOW_MS = 12000
+const FINISH_TIMEOUT_MS = 90000
+const FINISH_POLL_INTERVAL_MS = 5000
+const FINISH_POLL_MAX_MS = 180000
+
+function isAlreadyFinishedError(error: unknown): boolean {
+  if (!(error instanceof ApiError)) return false
+  if (error.status === 409) return true
+  const text = `${error.code} ${error.detail}`.toLowerCase()
+  return (
+    error.code === 'already_finished' ||
+    error.code === 'session_finished' ||
+    /already[\s_-]*finish/.test(text) ||
+    /(session|already)[\s_-]*finished/.test(text)
+  )
+}
+
+function waitForPollDelay(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (signal.aborted) {
+      resolve()
+      return
+    }
+    const timer = window.setTimeout(() => {
+      signal.removeEventListener('abort', handleAbort)
+      resolve()
+    }, ms)
+    function handleAbort() {
+      window.clearTimeout(timer)
+      resolve()
+    }
+    signal.addEventListener('abort', handleAbort, { once: true })
+  })
+}
+
 export default function Chat() {
   const { sessionId } = useParams<{ sessionId: string }>()
   const { t, i18n } = useTranslation()
@@ -42,27 +77,41 @@ export default function Chat() {
   const [sending, setSending] = useState(false)
   const [finishing, setFinishing] = useState(false)
   const [finishSlow, setFinishSlow] = useState(false)
+  const [finishPolling, setFinishPolling] = useState(false)
   const [finishTimedOut, setFinishTimedOut] = useState(false)
   const [confirmingFinish, setConfirmingFinish] = useState(false)
   const [actionErrorKey, setActionErrorKey] = useState<string | null>(null)
+  const [failedMessageFocusId, setFailedMessageFocusId] = useState<string | null>(null)
   const finishTriggerRef = useRef<HTMLButtonElement>(null)
   const confirmFinishRef = useRef<HTMLButtonElement>(null)
   const finishPanelRef = useRef<HTMLDivElement>(null)
+  const finishStatusRef = useRef<HTMLParagraphElement>(null)
   const finishAbortRef = useRef<AbortController | null>(null)
+  const pollAbortRef = useRef<AbortController | null>(null)
+  const finishRunIdRef = useRef(0)
+  const loadingStatusRef = useRef<HTMLParagraphElement>(null)
+  const errorHeadingRef = useRef<HTMLHeadingElement>(null)
+  const chatHeadingRef = useRef<HTMLHeadingElement>(null)
+  const retryingLoadRef = useRef(false)
+  const focusedChatSessionRef = useRef<string | null>(null)
   const { playSound } = useSound()
 
   useEffect(() => {
     if (confirmingFinish && !finishing) confirmFinishRef.current?.focus()
   }, [confirmingFinish, finishing])
 
-  // The primary button becomes disabled while evaluating; keep focus inside
-  // the confirmation panel so keyboard users are not dropped back to the page.
+  // Keep focus on the live status inside the confirmation panel while the
+  // primary button is disabled and evaluating.
   useEffect(() => {
-    if (finishing) finishPanelRef.current?.focus()
+    if (finishing) finishStatusRef.current?.focus()
   }, [finishing])
 
   useEffect(() => {
-    return () => finishAbortRef.current?.abort()
+    return () => {
+      finishRunIdRef.current += 1
+      finishAbortRef.current?.abort()
+      pollAbortRef.current?.abort()
+    }
   }, [])
 
   const handleVoiceTranscript = useCallback((transcript: string) => {
@@ -113,6 +162,24 @@ export default function Chat() {
     void loadSession()
   }, [loadSession])
 
+  useEffect(() => {
+    let frame: number | undefined
+    if (loading) {
+      if (retryingLoadRef.current) {
+        frame = window.requestAnimationFrame(() => loadingStatusRef.current?.focus())
+      }
+    } else if (notFound || loadErrorKey || !session) {
+      retryingLoadRef.current = false
+      frame = window.requestAnimationFrame(() => errorHeadingRef.current?.focus())
+    } else if (focusedChatSessionRef.current !== sessionId) {
+      focusedChatSessionRef.current = sessionId ?? null
+      frame = window.requestAnimationFrame(() => chatHeadingRef.current?.focus())
+    }
+    return () => {
+      if (frame !== undefined) window.cancelAnimationFrame(frame)
+    }
+  }, [loading, notFound, loadErrorKey, session, sessionId])
+
   // Build the profile sentence in the session's own conversation language.
   const profileSentence = useMemo(() => {
     if (!session) return null
@@ -127,6 +194,7 @@ export default function Chat() {
     playSound('iSend')
     setSending(true)
     setActionErrorKey(null)
+    setFailedMessageFocusId(null)
     setConfirmingFinish(false)
 
     if (existingFailedId) {
@@ -168,6 +236,7 @@ export default function Chat() {
         setDraft((current) => (current.trim().length === 0 ? content : current))
       }
       setActionErrorKey(getErrorTranslationKey(error))
+      setFailedMessageFocusId(tempId)
     } finally {
       setSending(false)
     }
@@ -189,48 +258,165 @@ export default function Chat() {
   function cancelFinishConfirm() {
     setConfirmingFinish(false)
     setFinishSlow(false)
+    setFinishPolling(false)
     setFinishTimedOut(false)
     window.requestAnimationFrame(() => finishTriggerRef.current?.focus())
   }
 
-  async function handleFinish() {
-    if (!sessionId || turnCount < 2 || sending || finishing) return
+  async function pollForFinished(runId: number) {
+    if (!sessionId || runId !== finishRunIdRef.current) return
+    const pollController = new AbortController()
+    pollAbortRef.current?.abort()
+    pollAbortRef.current = pollController
+    const startedAt = Date.now()
+
+    async function checkFinished(): Promise<boolean> {
+      try {
+        const current = await getSession(sessionId!, pollController.signal)
+        return current.status === 'finished'
+      } catch {
+        // A transient poll error just means "not confirmed yet".
+        return false
+      }
+    }
+
+    let finished = false
+    try {
+      finished = await checkFinished()
+      while (
+        !finished &&
+        runId === finishRunIdRef.current &&
+        !pollController.signal.aborted &&
+        Date.now() - startedAt < FINISH_POLL_MAX_MS
+      ) {
+        await waitForPollDelay(FINISH_POLL_INTERVAL_MS, pollController.signal)
+        if (runId !== finishRunIdRef.current || pollController.signal.aborted) return
+        finished = await checkFinished()
+      }
+    } finally {
+      if (pollAbortRef.current === pollController) pollAbortRef.current = null
+    }
+
+    if (runId !== finishRunIdRef.current || pollController.signal.aborted) return
+    if (finished) {
+      navigate(`/result/${sessionId}`, { state: { fromFinish: true } })
+      return
+    }
+
+    setFinishPolling(false)
+    setFinishing(false)
+    setFinishTimedOut(true)
+    window.requestAnimationFrame(() => confirmFinishRef.current?.focus())
+  }
+
+  async function beginFinish(checkStatusFirst: boolean) {
+    if (!sessionId || sending || finishing) return
+    if (!checkStatusFirst && turnCount < 2) return
     setFinishing(true)
     setFinishSlow(false)
+    setFinishPolling(false)
     setFinishTimedOut(false)
     setActionErrorKey(null)
+    const runId = ++finishRunIdRef.current
+
+    if (checkStatusFirst) {
+      const statusController = new AbortController()
+      finishAbortRef.current = statusController
+      let statusFinished = false
+      let statusError: unknown = null
+      try {
+        const current = await getSession(sessionId, statusController.signal)
+        statusFinished = current.status === 'finished'
+      } catch (error) {
+        if (runId !== finishRunIdRef.current || statusController.signal.aborted) return
+        statusError = error
+      } finally {
+        if (finishAbortRef.current === statusController) finishAbortRef.current = null
+      }
+      if (runId !== finishRunIdRef.current) return
+      if (statusError) {
+        setActionErrorKey(getErrorTranslationKey(statusError))
+        setFinishing(false)
+        setFinishTimedOut(true)
+        window.requestAnimationFrame(() => confirmFinishRef.current?.focus())
+        return
+      }
+      if (statusFinished) {
+        navigate(`/result/${sessionId}`, { state: { fromFinish: true } })
+        return
+      }
+    }
 
     // The backend evaluates synchronously. Keep the wait visible, then stop
     // waiting after a generous limit so the page never hangs forever.
     const controller = new AbortController()
     finishAbortRef.current = controller
-    const slowTimer = window.setTimeout(() => setFinishSlow(true), 12000)
-    const timeoutTimer = window.setTimeout(() => controller.abort(), 90000)
+    const slowTimer = window.setTimeout(() => {
+      if (runId === finishRunIdRef.current) setFinishSlow(true)
+    }, FINISH_SLOW_MS)
+    let timedOut = false
+    const timeoutTimer = window.setTimeout(() => {
+      timedOut = true
+      controller.abort()
+    }, FINISH_TIMEOUT_MS)
 
+    let outcome: 'ok' | 'timeout' | 'error' | 'aborted' = 'ok'
+    let caught: unknown = null
     try {
       await finishSession(sessionId, controller.signal)
-      navigate(`/result/${sessionId}`, { state: { fromFinish: true } })
     } catch (error) {
-      if (controller.signal.aborted) {
-        setFinishTimedOut(true)
-        setFinishing(false)
-        window.requestAnimationFrame(() => confirmFinishRef.current?.focus())
+      if (runId !== finishRunIdRef.current) {
+        outcome = 'aborted'
+      } else if (isAlreadyFinishedError(error)) {
+        outcome = 'ok'
+      } else if (timedOut || controller.signal.aborted) {
+        outcome = 'timeout'
       } else {
-        setActionErrorKey(getErrorTranslationKey(error))
-        setFinishing(false)
-        setConfirmingFinish(false)
-        window.requestAnimationFrame(() => finishTriggerRef.current?.focus())
+        outcome = 'error'
+        caught = error
       }
     } finally {
       window.clearTimeout(slowTimer)
       window.clearTimeout(timeoutTimer)
-      finishAbortRef.current = null
+      if (finishAbortRef.current === controller) finishAbortRef.current = null
     }
+
+    if (runId !== finishRunIdRef.current || outcome === 'aborted') return
+    if (outcome === 'ok') {
+      navigate(`/result/${sessionId}`, { state: { fromFinish: true } })
+      return
+    }
+    if (outcome === 'error') {
+      setActionErrorKey(getErrorTranslationKey(caught))
+      setFinishing(false)
+      setConfirmingFinish(false)
+      window.requestAnimationFrame(() => finishTriggerRef.current?.focus())
+      return
+    }
+
+    // Timed out: first check whether the evaluation finished in the
+    // background, then poll calmly for up to three minutes.
+    setFinishSlow(false)
+    setFinishPolling(true)
+    await pollForFinished(runId)
+  }
+
+  function handleFinish() {
+    if (finishTimedOut) {
+      void beginFinish(true)
+    } else {
+      void beginFinish(false)
+    }
+  }
+
+  function handleRetryLoad() {
+    retryingLoadRef.current = true
+    void loadSession()
   }
 
   if (loading) {
     return (
-      <main className="paper-grain min-h-dvh bg-paper">
+      <main className="paper-grain min-h-dvh bg-paper" aria-busy="true">
         <div className="mx-auto flex min-h-dvh w-full max-w-sheet flex-col px-5 sm:px-8">
           <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pt-5">
             <Link
@@ -244,7 +430,14 @@ export default function Chat() {
               <LanguageSwitcher />
             </div>
           </header>
-          <p className="mt-16 font-serif text-[15px] italic text-[color:var(--ink-muted)]">
+          <p
+            ref={loadingStatusRef}
+            role="status"
+            aria-live="polite"
+            aria-busy="true"
+            tabIndex={-1}
+            className="mt-16 font-serif text-[15px] italic text-[color:var(--ink-muted)]"
+          >
             {t('chat.loading')}
           </p>
         </div>
@@ -269,18 +462,26 @@ export default function Chat() {
             </div>
           </header>
           <div className="mt-14">
-            <h1 className="text-[28px] font-bold leading-tight text-ink">
+            <h1
+              ref={errorHeadingRef}
+              tabIndex={-1}
+              className="text-[28px] font-bold leading-tight text-ink"
+            >
               {notFound ? t('chat.notFoundTitle') : t('chat.loadErrorTitle')}
             </h1>
             <div aria-hidden="true" className="title-rule" />
-            <p className="mt-4 max-w-[24rem] text-[15px] leading-relaxed text-[color:var(--ink-muted)]">
+            <p
+              role="alert"
+              aria-live="assertive"
+              className="mt-4 max-w-[24rem] text-[15px] leading-relaxed text-[color:var(--ink-muted)]"
+            >
               {notFound ? t('chat.notFoundBody') : t(loadErrorKey ?? 'errors.generic')}
             </p>
             {!notFound && (
               <div className="mt-8">
                 <button
                   type="button"
-                  onClick={() => void loadSession()}
+                  onClick={handleRetryLoad}
                   className="inline-flex min-h-[44px] items-center border border-ink px-4 text-[14px] font-semibold text-ink"
                 >
                   {t('chat.retry')}
@@ -313,7 +514,11 @@ export default function Chat() {
             </div>
           </div>
 
-          <h1 className="mt-2 break-words text-[26px] font-bold leading-[1.1] tracking-[-0.02em] text-ink sm:text-[32px]">
+          <h1
+            ref={chatHeadingRef}
+            tabIndex={-1}
+            className="mt-2 break-words text-[26px] font-bold leading-[1.1] tracking-[-0.02em] text-ink sm:text-[32px]"
+          >
             {session.topic_title}
           </h1>
           <div aria-hidden="true" className="title-rule chat-title-rule" />
@@ -346,6 +551,7 @@ export default function Chat() {
           isTyping={sending}
           onRetryMessage={handleRetryMessage}
           retryDisabled={sending || finishing}
+          focusRetryMessageId={failedMessageFocusId}
         />
 
         <footer className="chat-footer shrink-0 border-t border-[color:var(--rule)] bg-paper pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3">
@@ -382,6 +588,7 @@ export default function Chat() {
                 ref={finishPanelRef}
                 role="group"
                 tabIndex={-1}
+                aria-busy={finishing || undefined}
                 aria-labelledby="finish-confirm-title"
                 aria-describedby="finish-confirm-body"
                 onKeyDown={(event) => {
@@ -397,47 +604,68 @@ export default function Chat() {
                   role={finishTimedOut ? 'alert' : undefined}
                   className="text-[14px] font-semibold leading-snug text-ink"
                 >
-                  {finishTimedOut ? t('chat.finishTimeoutTitle') : t('chat.finishConfirmTitle')}
+                  {finishPolling
+                    ? t('chat.finishPollingTitle')
+                    : finishTimedOut
+                      ? t('chat.finishTimeoutTitle')
+                      : t('chat.finishConfirmTitle')}
                 </p>
                 <p
                   id="finish-confirm-body"
                   className="mt-1 text-[13px] leading-snug text-[color:var(--ink-muted)]"
                 >
-                  {finishTimedOut ? t('chat.finishTimeoutBody') : t('chat.finishConfirmBody')}
+                  {finishPolling
+                    ? t('chat.finishPollingBody')
+                    : finishTimedOut
+                      ? t('chat.finishTimeoutBody')
+                      : t('chat.finishConfirmBody')}
                 </p>
-                {finishing && finishSlow && (
+                {finishing && (
                   <p
+                    ref={finishStatusRef}
                     role="status"
-                    className="mt-2 text-[12px] leading-snug text-[color:var(--ink-muted)]"
+                    aria-live="polite"
+                    tabIndex={-1}
+                    className={
+                      finishSlow || finishPolling
+                        ? 'mt-2 text-[12px] leading-snug text-[color:var(--ink-muted)]'
+                        : 'sr-only'
+                    }
                   >
-                    {t('chat.finishSlow')}
+                    {finishPolling
+                      ? t('chat.finishPollingStatus')
+                      : finishSlow
+                        ? t('chat.finishSlow')
+                        : t('chat.finishing')}
                   </p>
                 )}
                 <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <button
-                    ref={confirmFinishRef}
-                    type="button"
-                    onClick={() => void handleFinish()}
-                    disabled={finishing}
-                    aria-busy={finishing || undefined}
-                    className="inline-flex min-h-[44px] items-center justify-center gap-2 border border-ink bg-transparent px-4 text-[14px] font-semibold text-ink transition-colors hover:bg-[color:var(--rule-soft)] disabled:cursor-wait disabled:opacity-60"
-                  >
-                    <span>
-                      {finishTimedOut
-                        ? t('chat.finishRetry')
-                        : finishing
-                          ? t('chat.finishing')
-                          : t('chat.finish')}
-                    </span>
-                    {finishing && (
-                      <span className="inline-flex items-center gap-1" aria-hidden="true">
-                        <span className="typing-dot h-1.5 w-1.5 rounded-full bg-ink" />
-                        <span className="typing-dot typing-dot-2 h-1.5 w-1.5 rounded-full bg-ink" />
-                        <span className="typing-dot typing-dot-3 h-1.5 w-1.5 rounded-full bg-ink" />
+                  {!finishPolling && (
+                    <button
+                      ref={confirmFinishRef}
+                      type="button"
+                      onClick={handleFinish}
+                      disabled={finishing}
+                      aria-busy={finishing || undefined}
+                      className="inline-flex min-h-[44px] items-center justify-center gap-2 border border-ink bg-transparent px-4 text-[14px] font-semibold text-ink transition-colors hover:bg-[color:var(--rule-soft)] disabled:cursor-wait disabled:opacity-60"
+                    >
+                      <span>
+                        {finishTimedOut
+                          ? t('chat.finishRetry')
+                          : finishing
+                            ? t('chat.finishing')
+                            : t('chat.finish')}
                       </span>
-                    )}
-                  </button>
-                  {finishTimedOut ? (
+                      {finishing && (
+                        <span className="inline-flex items-center gap-1" aria-hidden="true">
+                          <span className="typing-dot h-1.5 w-1.5 rounded-full bg-ink" />
+                          <span className="typing-dot typing-dot-2 h-1.5 w-1.5 rounded-full bg-ink" />
+                          <span className="typing-dot typing-dot-3 h-1.5 w-1.5 rounded-full bg-ink" />
+                        </span>
+                      )}
+                    </button>
+                  )}
+                  {finishPolling || finishTimedOut ? (
                     <Link
                       to="/"
                       className="inline-flex min-h-[44px] items-center px-1 text-[13.5px] font-semibold text-[color:var(--ink-muted)] underline decoration-1 underline-offset-4 hover:text-ink"

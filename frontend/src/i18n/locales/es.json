@@ -1,12 +1,19 @@
 {
   "app": { "name": "Pupil" },
   "punctuation": { "fullStop": "." },
+  "pageTitles": {
+    "home": "Pupil",
+    "new": "Empezar una sesión — Pupil",
+    "chat": "Sesión — Pupil",
+    "result": "Evaluación — Pupil"
+  },
   "new": {
     "backHome": "Volver al inicio",
     "classHeading": "La clase de hoy es...",
     "topicLabel": "Tema de la clase de hoy",
     "topicPlaceholder": "ej. La fotosíntesis, Segunda Guerra Mundial...",
     "topicHint": "Lo que ya viste en clase.",
+    "pageHeading": "Empezar una nueva sesión",
     "traitsUsed": "{{count}} rasgos elegidos",
     "sayBack": "Dilo tú",
     "start": "Empezar a explicar",
@@ -144,6 +151,7 @@
     "statusReady": "Listo",
     "remove": "Quitar",
     "removeFile": "Quitar {{name}}",
+    "retryFile": "Reintentar {{name}}",
     "announcedUploading": "Subiendo {{name}}",
     "announcedReady": "{{name}} está listo",
     "announcedFailed": "No se pudo procesar {{name}}",
@@ -178,6 +186,9 @@
     "finishSlow": "Seguimos preparando tu feedback. Puede tardar un poco más.",
     "finishTimeoutTitle": "No pudimos confirmar tu feedback",
     "finishTimeoutBody": "La solicitud tardó demasiado en responder. Tus explicaciones siguen aquí; puedes intentarlo de nuevo o volver al inicio.",
+    "finishPollingTitle": "Seguimos preparando tu feedback",
+    "finishPollingBody": "Puede tardar un poco más. Puedes quedarte aquí o volver al inicio mientras termina.",
+    "finishPollingStatus": "Comprobando tu feedback cada 5 segundos...",
     "finishRetry": "Intentar de nuevo",
     "finishHint": "Envía al menos {{remaining}} explicación(es) más para desbloquear la evaluación.",
     "finishConfirmTitle": "¿Terminar esta sesión?",

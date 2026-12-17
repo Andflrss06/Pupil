@@ -239,8 +239,8 @@ export function transcribeAudio(audioBlob: Blob): Promise<{ text: string }> {
   })
 }
 
-export function getSession(sessionId: string): Promise<SessionDetailResponse> {
-  return request<SessionDetailResponse>(`/api/sessions/${encodeURIComponent(sessionId)}`)
+export function getSession(sessionId: string, signal?: AbortSignal): Promise<SessionDetailResponse> {
+  return request<SessionDetailResponse>(`/api/sessions/${encodeURIComponent(sessionId)}`, { signal })
 }
 
 export function sendMessage(sessionId: string, content: string): Promise<MessageReplyResponse> {

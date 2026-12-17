@@ -1,12 +1,19 @@
 {
   "app": { "name": "Pupil" },
   "punctuation": { "fullStop": "।" },
+  "pageTitles": {
+    "home": "Pupil",
+    "new": "सत्र शुरू करें — Pupil",
+    "chat": "सत्र — Pupil",
+    "result": "फ़ीडबैक — Pupil"
+  },
   "new": {
     "backHome": "होम पर वापस जाएँ",
     "classHeading": "आज की कक्षा है...",
     "topicLabel": "आज की कक्षा का विषय",
     "topicPlaceholder": "जैसे: प्रकाश संश्लेषण, द्वितीय विश्व युद्ध...",
     "topicHint": "जो कक्षा में पढ़ चुके हो।",
+    "pageHeading": "नया सत्र शुरू करें",
     "traitsUsed": "{{count}} गुण चुने",
     "sayBack": "एक बार कहकर देखो",
     "start": "समझाना शुरू करें",
@@ -144,6 +151,7 @@
     "statusReady": "तैयार",
     "remove": "हटाएँ",
     "removeFile": "{{name}} हटाएँ",
+    "retryFile": "{{name}} के लिए फिर से कोशिश करें",
     "announcedUploading": "{{name}} अपलोड हो रहा है",
     "announcedReady": "{{name}} तैयार है",
     "announcedFailed": "{{name}} पढ़ा नहीं जा सका",
@@ -178,6 +186,9 @@
     "finishSlow": "आपका फ़ीडबैक तैयार हो रहा है। इसमें थोड़ा और समय लग सकता है।",
     "finishTimeoutTitle": "हम आपका फ़ीडबैक पुष्ट नहीं कर सके",
     "finishTimeoutBody": "अनुरोध का उत्तर आने में बहुत समय लगा। आपकी व्याख्याएँ अभी भी यहाँ हैं; आप फिर से कोशिश कर सकते हैं या होम पर वापस जा सकते हैं।",
+    "finishPollingTitle": "आपका फ़ीडबैक अभी तैयार हो रहा है",
+    "finishPollingBody": "इसमें थोड़ा और समय लग सकता है। आप यहीं रह सकते हैं या तैयार होने तक होम पर वापस जा सकते हैं।",
+    "finishPollingStatus": "हर 5 सेकंड में आपके फ़ीडबैक की जाँच हो रही है...",
     "finishRetry": "फिर से कोशिश करें",
     "finishHint": "फ़ीडबैक पाने के लिए कम से कम {{remaining}} और व्याख्या भेजें।",
     "finishConfirmTitle": "यह सत्र समाप्त करें?",

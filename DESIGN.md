@@ -167,7 +167,7 @@ Inter carries the printed poster and Solway appears only in the wordmark. Noto S
 - **Wordmark** (Solway, 700, 40px, 1, -0.035em; 48px from 640px): the landing page's lowercase "pupil" set directly under the eye.
 - **Display** (Inter, 700, 20px, 1.15, -0.02em; 24px from 640px): the topic field headline on the builder. Chat and Result reuse the display face for their topic titles at 26px/1.1 (32px from 640px) and 28px/1.1 (34px from 640px).
 - **Title** (Inter, 600, 15.5px, 1.375): the primary button label and the strongest control voice; this is the action token.
-- **Body** (Inter, 400, 12.5px, 1.375; 13px from 640px): trait leaves, with 44px rows so the words are comfortable to tap. Running text (chat messages, summaries, the composer) ships larger in Inter at 15px/1.625, and section headings use Inter 600 at 16px/1.375.
+- **Body** (Inter, 400, 12.5px, 1.375; 13px from 640px): trait leaves, with 44px rows so the words are comfortable to tap. Running text (chat messages, summaries, the composer) ships larger in Inter at 15px/1.625, and section headings use Inter 600 at 16px/1.375. On mobile the composer text is 16px (15px from 640px up) so iOS Safari does not zoom when it receives focus.
 - **Caption** (Tiro, 400, 16.5px, 1.5; 17.5px from 640px): the live sentence on the slip.
 - **Annotation** (Tiro italic, 400, 12.5px, 1.375): refusal notes and short inline status notes; other handwritten asides share the face at 13–18.5px with relaxed leading.
 - **Branch question** (Inter, 600, 15px, 1.375, 0em tracking, sentence case): the builder's branch questions ("Who are you teaching?"); no uppercase transform.

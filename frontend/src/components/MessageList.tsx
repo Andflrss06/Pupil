@@ -7,6 +7,7 @@ interface MessageListProps {
   isTyping: boolean
   onRetryMessage: (message: UiMessage) => void
   retryDisabled: boolean
+  focusRetryMessageId?: string | null
 }
 
 export default function MessageList({
@@ -14,6 +15,7 @@ export default function MessageList({
   isTyping,
   onRetryMessage,
   retryDisabled,
+  focusRetryMessageId = null,
 }: MessageListProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
 
@@ -47,6 +49,7 @@ export default function MessageList({
           message={message}
           onRetry={onRetryMessage}
           retryDisabled={retryDisabled}
+          focusRetry={message.id === focusRetryMessageId}
         />
       ))}
 

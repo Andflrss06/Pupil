@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 export interface UiMessage {
@@ -11,13 +12,24 @@ interface ChatBubbleProps {
   message: UiMessage
   onRetry?: (message: UiMessage) => void
   retryDisabled?: boolean
+  focusRetry?: boolean
 }
 
-export default function ChatBubble({ message, onRetry, retryDisabled = false }: ChatBubbleProps) {
+export default function ChatBubble({
+  message,
+  onRetry,
+  retryDisabled = false,
+  focusRetry = false,
+}: ChatBubbleProps) {
   const { t } = useTranslation()
+  const retryRef = useRef<HTMLButtonElement>(null)
   const isUser = message.role === 'user'
   const isFailed = message.status === 'failed'
   const isSending = message.status === 'sending'
+
+  useEffect(() => {
+    if (focusRetry && isFailed) retryRef.current?.focus()
+  }, [focusRetry, isFailed])
 
   return (
     <div className={`flex flex-col ${isUser ? 'items-end pl-8' : 'items-start pr-8'}`}>
@@ -44,6 +56,7 @@ export default function ChatBubble({ message, onRetry, retryDisabled = false }: 
           </span>
           {onRetry && (
             <button
+              ref={retryRef}
               type="button"
               onClick={() => onRetry(message)}
               disabled={retryDisabled}

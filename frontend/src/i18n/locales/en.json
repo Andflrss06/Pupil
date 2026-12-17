@@ -1,12 +1,19 @@
 {
   "app": { "name": "Pupil" },
   "punctuation": { "fullStop": "." },
+  "pageTitles": {
+    "home": "Pupil",
+    "new": "Start a session — Pupil",
+    "chat": "Session — Pupil",
+    "result": "Feedback — Pupil"
+  },
   "new": {
     "backHome": "Back home",
     "classHeading": "Today's class is...",
     "topicLabel": "Today's class topic",
     "topicPlaceholder": "e.g. Photosynthesis, World War II...",
     "topicHint": "What you already covered in class.",
+    "pageHeading": "Start a new session",
     "traitsUsed": "{{count}} traits picked",
     "sayBack": "Say it back",
     "start": "Begin explaining",
@@ -144,6 +151,7 @@
     "statusReady": "Ready",
     "remove": "Remove",
     "removeFile": "Remove {{name}}",
+    "retryFile": "Retry {{name}}",
     "announcedUploading": "Uploading {{name}}",
     "announcedReady": "{{name}} is ready",
     "announcedFailed": "Could not process {{name}}",
@@ -178,6 +186,9 @@
     "finishSlow": "Still working on your feedback. This can take a little longer.",
     "finishTimeoutTitle": "We couldn't confirm your feedback",
     "finishTimeoutBody": "The request took too long to answer. Your explanations are still here; you can try again or go back home.",
+    "finishPollingTitle": "Still preparing your feedback",
+    "finishPollingBody": "This can take a little longer. You can stay here, or go back home while it finishes.",
+    "finishPollingStatus": "Checking for your feedback every 5 seconds...",
     "finishRetry": "Try again",
     "finishHint": "Send at least {{remaining}} more explanation(s) to unlock feedback.",
     "finishConfirmTitle": "Finish this session?",
