@@ -14,6 +14,9 @@
     "starting": "Iniciando sesión...",
     "preparing": "Preparando a tu estudiante...",
     "startHint": "Escribe el tema y elige quién escucha para empezar.",
+    "missingTopic": "Escribe un tema para empezar.",
+    "missingListener": "Elige quién escucha para empezar.",
+    "missingUpload": "Espera a que terminen las subidas.",
     "profileEmpty": "Todavía nadie.",
     "profileEmptyHint": "Elige rasgos y el estudiante aparece aquí."
   },
@@ -27,7 +30,14 @@
   "builder": {
     "loading": "Cargando opciones de estudiante...",
     "seeMore": "Ver más ({{count}})",
-    "seeFewer": "Ver menos"
+    "seeFewer": "Ver menos",
+    "hintLabel": "¿Qué significa {{category}}?",
+    "hints": {
+      "age_level": "Define quién es el estudiante: su edad y su contexto. Esto marca el vocabulario, el tono y el ritmo que usa mientras le explicas.",
+      "interest": "Elige lo que le interesa al estudiante para que conecte tu explicación con cosas que ya disfruta.",
+      "accessibility": "Le indica al estudiante cómo aprendes mejor para que la explicación sea más fácil de seguir, por ejemplo con frases cortas o ejemplos concretos.",
+      "personality": "Define la actitud del estudiante, como curioso, escéptico, impaciente o tímido, y cambia las preguntas que hace."
+    }
   },
   "reason": {
     "conflict": "choca con {{name}}",

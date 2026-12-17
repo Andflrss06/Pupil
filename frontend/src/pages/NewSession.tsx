@@ -114,11 +114,21 @@ export default function NewSession() {
   const readyMaterialIds = materials
     .filter((item) => item.status === 'ready' && item.serverId)
     .map((item) => item.serverId!)
+  const missingTopic = topic.trim().length < 2
+  const missingListener = traitsData !== null && !isComplete(selected, traitsData.categories)
   const ready =
     traitsData !== null &&
-    isComplete(selected, traitsData.categories) &&
-    topic.trim().length >= 2 &&
+    !missingListener &&
+    !missingTopic &&
     !anyMaterialUploading
+
+  const missingHint = missingTopic
+    ? t('new.missingTopic')
+    : missingListener
+      ? t('new.missingListener')
+      : anyMaterialUploading
+        ? t('new.missingUpload')
+        : null
 
   function explain(reason: BlockReason): string {
     if (reason.kind === 'conflict') {
@@ -206,35 +216,59 @@ export default function NewSession() {
             <label htmlFor="topic" className="sr-only">
               {t('new.topicLabel')}
             </label>
-            <textarea
-              id="topic"
-              name="topic"
-              rows={1}
-              autoComplete="off"
-              maxLength={120}
-              ref={titleRef}
-              value={topic}
-              onChange={(event) => setTopic(event.target.value.replace(/\s*\n\s*/g, ' '))}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-                  event.preventDefault()
-                }
-              }}
-              placeholder={t('new.topicPlaceholder')}
-              aria-describedby="topic-hint"
-              className="topic-input"
-            />
+            <div className="relative">
+              <div aria-hidden="true" className="topic-highlight">
+                <span className="topic-highlight-mark">{topic + '\u200b'}</span>
+              </div>
+              <textarea
+                id="topic"
+                name="topic"
+                rows={1}
+                autoComplete="off"
+                maxLength={120}
+                ref={titleRef}
+                value={topic}
+                onChange={(event) => setTopic(event.target.value.replace(/\s*\n\s*/g, ' '))}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                    event.preventDefault()
+                  }
+                }}
+                placeholder={t('new.topicPlaceholder')}
+                aria-describedby="topic-hint"
+                className="topic-input"
+              />
+            </div>
             <span id="topic-hint" className="sr-only">
               {t('new.topicHint')}
             </span>
             <div aria-hidden="true" className="title-rule" />
-            <p className="mt-2.5 font-serif text-[12.5px] italic leading-snug text-[color:var(--ink-muted)]">
-              {t('new.builderPrompt')}
+            <p className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-full border border-[color:var(--rule)] bg-[color:var(--paper-raised)] px-3 py-1.5 font-serif text-[12.5px] italic leading-snug text-[color:var(--ink-muted)] shadow-[0_1px_2px_var(--shadow-slip)]">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                className="h-4 w-4 shrink-0 text-ink"
+              >
+                <path
+                  d="M4.5 14v-2a7.5 7.5 0 0 1 15 0v2"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M4.5 13.5h1.6a1.4 1.4 0 0 1 1.4 1.4v3.2a1.4 1.4 0 0 1-1.4 1.4H4.5a1.5 1.5 0 0 1-1.5-1.5v-3a1.5 1.5 0 0 1 1.5-1.5ZM19.5 13.5h-1.6a1.4 1.4 0 0 0-1.4 1.4v3.2a1.4 1.4 0 0 0 1.4 1.4h1.6a1.5 1.5 0 0 0 1.5-1.5v-3a1.5 1.5 0 0 0-1.5-1.5Z"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              <span>{t('new.builderPrompt')}</span>
             </p>
           </div>
         </header>
-
-        <MaterialUploader items={materials} onChange={setMaterials} />
 
         <div className="relative mt-3">
           {traitsLoading && !traitsData ? (
@@ -274,6 +308,8 @@ export default function NewSession() {
           ) : null}
         </div>
 
+        <MaterialUploader items={materials} onChange={setMaterials} />
+
         <div className="sticky bottom-0 mt-auto -mx-5 px-5 pb-[calc(1rem_+_env(safe-area-inset-bottom))] pt-4 sm:-mx-8 sm:px-8">
           <div
             aria-hidden="true"
@@ -310,10 +346,12 @@ export default function NewSession() {
             <p
               aria-live="polite"
               className={`mt-2 min-h-[1.1rem] text-center text-[11.5px] leading-tight ${
-                submitError ? 'text-[color:var(--alert)]' : 'text-[color:var(--ink-muted)]'
+                submitError || (!ready && missingHint)
+                  ? 'text-[color:var(--alert)]'
+                  : 'text-[color:var(--ink-muted)]'
               }`}
             >
-              {submitError ?? (ready ? '' : t('new.startHint'))}
+              {submitError ?? (ready ? '' : missingHint ?? t('new.startHint'))}
             </p>
           </div>
         </div>

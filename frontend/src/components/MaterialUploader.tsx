@@ -205,114 +205,134 @@ export default function MaterialUploader({ items, onChange }: MaterialUploaderPr
   }
 
   return (
-    <section className="mt-5" aria-labelledby="materials-heading">
-      <div className="flex items-baseline justify-between gap-2">
+    <details className="group mt-6 mb-4 border-t border-[color:var(--rule)] pt-3">
+      <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
         <h2 id="materials-heading" className="stamp">
           {t('materials.heading')}
         </h2>
-        <span className="tnum text-[10.5px] text-[color:var(--ink-muted)]">
-          {t('materials.count', { count: items.length, max: MAX_MATERIAL_FILES })}
+        <span className="flex items-center gap-2">
+          <span className="tnum text-[10.5px] text-[color:var(--ink-muted)]">
+            {t('materials.count', { count: items.length, max: MAX_MATERIAL_FILES })}
+          </span>
+          <svg
+            aria-hidden="true"
+            width="12"
+            height="8"
+            viewBox="0 0 12 8"
+            fill="none"
+            className="shrink-0 text-[color:var(--ink-muted)] transition-transform duration-200 group-open:rotate-180"
+          >
+            <path
+              d="M1.5 1.5 6 6l4.5-4.5"
+              stroke="currentColor"
+              strokeWidth="1.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
         </span>
-      </div>
+      </summary>
 
-      <input
-        ref={inputRef}
-        id="materials-file-input"
-        type="file"
-        multiple
-        accept={ACCEPT_ATTR}
-        onChange={(event) => {
-          handleFiles(event.target.files)
-          event.target.value = ''
-        }}
-        className="sr-only"
-      />
+      <div className="mt-1">
+        <input
+          ref={inputRef}
+          id="materials-file-input"
+          type="file"
+          multiple
+          accept={ACCEPT_ATTR}
+          onChange={(event) => {
+            handleFiles(event.target.files)
+            event.target.value = ''
+          }}
+          className="sr-only"
+        />
 
-      <button
-        type="button"
-        onClick={() => inputRef.current?.click()}
-        onDragEnter={handleDragEnter}
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-        onDrop={handleDrop}
-        aria-describedby="materials-helper"
-        className={`mt-2 flex min-h-[76px] w-full flex-col items-start justify-center px-3.5 py-3 text-left transition-colors ${
-          isDraggingOver
-            ? 'border-2 border-solid border-ink bg-[color:var(--highlight-wash)]'
-            : 'border border-dashed border-[color:var(--ink-muted)] bg-[color:var(--paper-raised)] hover:border-ink'
-        }`}
-      >
-        <span className="text-[13.5px] font-semibold leading-snug text-ink">
-          {isDraggingOver ? t('materials.dropNow') : t('materials.dropPrompt')}
-        </span>
-        <span className="mt-0.5 text-[12px] leading-snug text-[color:var(--ink-muted)]">
-          {t('materials.typesHint')}
-        </span>
-      </button>
+        <button
+          type="button"
+          onClick={() => inputRef.current?.click()}
+          onDragEnter={handleDragEnter}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+          aria-describedby="materials-helper"
+          className={`flex min-h-[76px] w-full flex-col items-start justify-center px-3.5 py-3 text-left transition-colors ${
+            isDraggingOver
+              ? 'border-2 border-solid border-ink bg-[color:var(--highlight-wash)]'
+              : 'border border-dashed border-[color:var(--ink-muted)] bg-[color:var(--paper-raised)] hover:border-ink'
+          }`}
+        >
+          <span className="text-[13.5px] font-semibold leading-snug text-ink">
+            {isDraggingOver ? t('materials.dropNow') : t('materials.dropPrompt')}
+          </span>
+          <span className="mt-0.5 text-[12px] leading-snug text-[color:var(--ink-muted)]">
+            {t('materials.typesHint')}
+          </span>
+        </button>
 
-      <p id="materials-helper" className="mt-1.5 text-[11.5px] leading-snug text-[color:var(--ink-muted)]">
-        {t('materials.helper')}
-      </p>
-
-      {validationErrorKey && (
-        <p role="alert" className="mt-1.5 text-[12.5px] text-[color:var(--alert)]">
-          {t(validationErrorKey)}
+        <p id="materials-helper" className="mt-1.5 text-[11.5px] leading-snug text-[color:var(--ink-muted)]">
+          {t('materials.helper')}
         </p>
-      )}
 
-      <div className="sr-only" aria-live="polite" aria-atomic="true">
-        {announcement}
-      </div>
+        {validationErrorKey && (
+          <p role="alert" className="mt-1.5 text-[12.5px] text-[color:var(--alert)]">
+            {t(validationErrorKey)}
+          </p>
+        )}
 
-      {items.length > 0 && (
-        <ul className="mt-2.5 space-y-2" aria-label={t('materials.listLabel')}>
-          {items.map((item) => (
-            <li
-              key={item.localId}
-              className={`flex flex-wrap items-center justify-between gap-2 border px-3 py-2 ${
-                item.status === 'failed'
-                  ? 'border-[color:var(--alert)] bg-paper'
-                  : 'border-[color:var(--rule)] bg-[color:var(--paper-raised)]'
-              }`}
-            >
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[13.5px] font-medium text-ink">{item.filename}</p>
-                <p className="tnum text-[11.5px] text-[color:var(--ink-muted)]">
-                  {item.kind ? `${t(`materials.kind.${item.kind}`)} · ` : ''}
-                  {formatSize(item.sizeBytes, locale)} ·{' '}
-                  {item.status === 'uploading' && t('materials.statusUploading')}
-                  {item.status === 'ready' && t('materials.statusReady')}
+        <div className="sr-only" aria-live="polite" aria-atomic="true">
+          {announcement}
+        </div>
+
+        {items.length > 0 && (
+          <ul className="mt-2.5 space-y-2" aria-label={t('materials.listLabel')}>
+            {items.map((item) => (
+              <li
+                key={item.localId}
+                className={`flex flex-wrap items-center justify-between gap-2 border px-3 py-2 ${
+                  item.status === 'failed'
+                    ? 'border-[color:var(--alert)] bg-paper'
+                    : 'border-[color:var(--rule)] bg-[color:var(--paper-raised)]'
+                }`}
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[13.5px] font-medium text-ink">{item.filename}</p>
+                  <p className="tnum text-[11.5px] text-[color:var(--ink-muted)]">
+                    {item.kind ? `${t(`materials.kind.${item.kind}`)} · ` : ''}
+                    {formatSize(item.sizeBytes, locale)} ·{' '}
+                    {item.status === 'uploading' && t('materials.statusUploading')}
+                    {item.status === 'ready' && t('materials.statusReady')}
+                    {item.status === 'failed' && (
+                      <span className="text-[color:var(--alert)]">
+                        {t(item.errorKey ?? 'errors.extraction_failed')}
+                      </span>
+                    )}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-1">
                   {item.status === 'failed' && (
-                    <span className="text-[color:var(--alert)]">
-                      {t(item.errorKey ?? 'errors.extraction_failed')}
-                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleRetry(item)}
+                      className="inline-flex min-h-[44px] items-center px-2.5 text-[12.5px] font-semibold text-ink underline decoration-2 underline-offset-4"
+                    >
+                      {t('chat.retry')}
+                    </button>
                   )}
-                </p>
-              </div>
-
-              <div className="flex items-center gap-1">
-                {item.status === 'failed' && (
                   <button
                     type="button"
-                    onClick={() => handleRetry(item)}
-                    className="inline-flex min-h-[44px] items-center px-2.5 text-[12.5px] font-semibold text-ink underline decoration-2 underline-offset-4"
+                    onClick={() => void handleRemove(item)}
+                    aria-label={t('materials.removeFile', { name: item.filename })}
+                    className="inline-flex min-h-[44px] items-center px-2.5 text-[12.5px] text-[color:var(--ink-muted)] underline decoration-1 underline-offset-4 hover:text-ink"
                   >
-                    {t('chat.retry')}
+                    {t('materials.remove')}
                   </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => void handleRemove(item)}
-                  aria-label={t('materials.removeFile', { name: item.filename })}
-                  className="inline-flex min-h-[44px] items-center px-2.5 text-[12.5px] text-[color:var(--ink-muted)] underline decoration-1 underline-offset-4 hover:text-ink"
-                >
-                  {t('materials.remove')}
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </details>
   )
 }
