@@ -113,7 +113,13 @@ export default function Result() {
     let cancelled = false
     setTranslating(true)
 
-    translateEvaluation(session.id, activeLang)
+    translateEvaluation(session.id, activeLang, {
+      sourceLang: session.language,
+      strengths: session.evaluation.strengths,
+      gaps: session.evaluation.gaps,
+      summary: session.evaluation.summary,
+      suggested_next: session.evaluation.suggested_next,
+    })
       .then((translated) => {
         if (cancelled) return
         setTranslatedByLang((prev) => ({ ...prev, [activeLang]: translated }))
