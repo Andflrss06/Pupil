@@ -84,7 +84,7 @@ export default function Composer({
           onKeyDown={handleKeyDown}
           placeholder={t('chat.inputPlaceholder')}
           aria-describedby="chat-char-count"
-          className="block max-h-36 min-h-[52px] w-full resize-y bg-transparent text-[15px] leading-relaxed text-ink placeholder:text-[color:var(--ink-muted)] focus:outline-none"
+          className="block max-h-36 min-h-[52px] w-full resize-none bg-transparent text-[15px] leading-relaxed text-ink placeholder:text-[color:var(--ink-muted)] focus:outline-none"
         />
       )}
 

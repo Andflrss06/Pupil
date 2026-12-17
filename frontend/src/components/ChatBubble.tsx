@@ -21,7 +21,7 @@ export default function ChatBubble({ message, onRetry, retryDisabled = false }: 
 
   return (
     <div className={`flex flex-col ${isUser ? 'items-end pl-8' : 'items-start pr-8'}`}>
-      <span className="stamp mb-1">
+      <span className="sr-only">
         {isUser ? t('chat.roleYou') : t('chat.roleStudent')}
       </span>
 
@@ -30,7 +30,7 @@ export default function ChatBubble({ message, onRetry, retryDisabled = false }: 
           isUser
             ? isFailed
               ? 'border-2 border-[color:var(--alert)] bg-paper'
-              : 'border border-ink bg-paper shadow-[1px_2px_0_var(--ink)]'
+              : 'border border-ink bg-paper'
             : 'border border-[color:var(--rule)] bg-[color:var(--paper-raised)] shadow-[1px_2px_6px_var(--shadow-slip)]'
         } ${isSending ? 'opacity-70' : ''}`}
       >

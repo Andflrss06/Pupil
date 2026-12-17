@@ -22,12 +22,17 @@ export default function ScoreCard({ evaluation }: ScoreCardProps) {
     >
       <span aria-hidden="true" className="slip-tape" />
 
-      <div className="flex items-baseline justify-between border-b border-[color:var(--rule)] pb-3">
-        <h2 id="result-score-heading" className="stamp">
-          {t('result.totalScore')}
-        </h2>
-        <p className="tnum text-[44px] font-bold leading-none tracking-[-0.03em] text-ink">
-          <span className="sentence-mark">{evaluation.score_total}</span>
+      <div className="flex items-start justify-between gap-3 border-b border-[color:var(--rule)] pb-3">
+        <div className="min-w-0">
+          <h2 id="result-score-heading" className="text-[16px] font-semibold leading-snug text-ink">
+            {t('result.totalScore')}
+          </h2>
+          <p className="mt-1 text-[13px] leading-snug text-[color:var(--ink-muted)]">
+            {t('result.scoreMeaning')}
+          </p>
+        </div>
+        <p className="tnum shrink-0 text-[44px] font-bold leading-none tracking-[-0.03em] text-ink">
+          {evaluation.score_total}
           <span className="ml-1 text-[16px] font-normal text-[color:var(--ink-muted)]">
             / 100
           </span>

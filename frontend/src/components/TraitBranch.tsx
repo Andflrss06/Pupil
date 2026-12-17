@@ -28,6 +28,7 @@ export default function TraitBranch({
 
   const headingId = `branch-${category.id}`
   const listId = `branch-list-${category.id}`
+  const hintId = `branch-hint-${category.id}`
   const limitKey = category.max === 1 ? 'limit.one' : 'limit.two'
 
   const hasNonFeatured = category.options.some((opt) => !opt.featured)
@@ -40,16 +41,38 @@ export default function TraitBranch({
   return (
     <section className="relative pl-[44px]" aria-labelledby={headingId}>
       <div className="flex items-baseline justify-between gap-3">
-        <h2
-          id={headingId}
-          className="relative text-[9.5px] font-bold uppercase tracking-[0.17em] text-ink sm:text-[10px]"
-        >
+        <div className="group relative flex min-w-0 items-center gap-1.5">
+          <h2
+            id={headingId}
+            className="relative text-[15px] font-semibold leading-snug text-ink"
+          >
+            <span
+              aria-hidden="true"
+              className="absolute -left-[27px] top-[5px] h-2.5 w-2.5 rounded-full bg-spine ring-[3px] ring-paper"
+            />
+            {category.label}
+          </h2>
+          <button
+            type="button"
+            aria-label={t('builder.hintLabel', { category: category.label })}
+            aria-describedby={hintId}
+            className="relative inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-serif text-[11px] font-bold leading-none text-[color:var(--ink-muted)] transition-colors after:absolute after:left-1/2 after:top-1/2 after:h-11 after:w-11 after:-translate-x-1/2 after:-translate-y-1/2 after:content-[''] hover:text-ink focus-visible:text-ink group-focus-within:text-ink"
+          >
+            <span
+              aria-hidden="true"
+              className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-[color:var(--rule)] transition-colors group-hover:border-ink group-focus-within:border-ink"
+            >
+              ?
+            </span>
+          </button>
           <span
-            aria-hidden="true"
-            className="absolute -left-[27px] top-[4px] h-2.5 w-2.5 rounded-full bg-spine ring-[3px] ring-paper"
-          />
-          {category.label}
-        </h2>
+            id={hintId}
+            role="tooltip"
+            className="pointer-events-none absolute left-0 top-full z-20 mt-1.5 w-64 max-w-[calc(100vw-5rem)] border border-[color:var(--rule)] bg-[color:var(--paper-raised)] px-3 py-2 text-[12px] font-normal normal-case leading-snug tracking-normal text-[color:var(--ink-muted)] opacity-0 shadow-[0_2px_8px_var(--shadow-slip)] transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
+          >
+            {t(`builder.hints.${category.id}`)}
+          </span>
+        </div>
         <span className="tnum shrink-0 text-[10px] font-semibold tracking-[0.02em] text-[color:var(--ink-muted)]">
           {t(limitKey)}
         </span>

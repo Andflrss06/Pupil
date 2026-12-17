@@ -2,18 +2,20 @@
   "app": { "name": "Pupil" },
   "punctuation": { "fullStop": "." },
   "new": {
-    "backHome": "Back to home",
+    "backHome": "Back home",
     "classHeading": "Today's class is...",
-    "builderPrompt": "Pick who's listening below.",
     "topicLabel": "Today's class topic",
     "topicPlaceholder": "e.g. Photosynthesis, World War II...",
     "topicHint": "What you already covered in class.",
-    "traitsUsed": "{{count}} of 5 traits",
+    "traitsUsed": "{{count}} traits picked",
     "sayBack": "Say it back",
     "start": "Begin explaining",
     "starting": "Starting session...",
     "preparing": "Preparing your student...",
     "startHint": "Name the topic and pick who's listening to start.",
+    "missingTopic": "Add a topic to start.",
+    "missingListener": "Pick who's listening to start.",
+    "missingUpload": "Wait for uploads to finish.",
     "profileEmpty": "Nobody yet.",
     "profileEmptyHint": "Pick traits and the student appears here."
   },
@@ -27,7 +29,14 @@
   "builder": {
     "loading": "Loading student options...",
     "seeMore": "See more ({{count}})",
-    "seeFewer": "See fewer"
+    "seeFewer": "See fewer",
+    "hintLabel": "What does {{category}} mean?",
+    "hints": {
+      "age_level": "Sets who the student is — their age and background. This shapes the vocabulary, tone, and pace they use while you explain.",
+      "interest": "Picks what the student cares about, so they can connect your explanation to things they already enjoy.",
+      "accessibility": "Tells the student how you learn best, so explanations are easier to follow — for example shorter sentences or concrete examples.",
+      "personality": "Sets the student's attitude, like curious, sceptical, impatient, or shy, which changes the questions they ask."
+    }
   },
   "reason": {
     "conflict": "clashes with {{name}}",
@@ -166,6 +175,9 @@
     "finish": "Finish and get feedback",
     "finishing": "Evaluating your explanation...",
     "finishHint": "Send at least {{remaining}} more explanation(s) to unlock feedback.",
+    "finishConfirmTitle": "Finish this session?",
+    "finishConfirmBody": "You'll get your feedback now and won't be able to add more explanations.",
+    "keepExplaining": "Keep explaining",
     "materialsIgnored": "{{count}} uploaded file(s) did not match this topic and were ignored.",
     "dismiss": "Dismiss"
   },
@@ -174,6 +186,7 @@
     "loading": "Loading your feedback...",
     "loadErrorTitle": "Could not load feedback",
     "totalScore": "Overall score",
+    "scoreMeaning": "How well your explanation would teach this student, out of 100.",
     "scoreAnnouncement": "Overall score: {{score}} out of 100.",
     "scoreAccuracy": "Accuracy",
     "scoreClarity": "Clarity",
@@ -182,12 +195,12 @@
     "summary": "Summary",
     "strengths": "What worked well",
     "noStrengths": "Keep going — explain a little more next time to build on your strengths.",
-    "gaps": "Knowledge gaps",
+    "gaps": "What to work on",
     "noGaps": "No major gaps spotted in this session.",
     "suggestedNext": "What to review next",
-    "tryAgainDifferent": "Try again with a different student",
-    "restartSame": "Restart with the same student",
-    "restarting": "Restarting session...",
+    "tryAgainDifferent": "New student",
+    "restartSame": "Same student",
+    "restarting": "Starting...",
     "backHome": "Back home",
     "reviewChat": "Review conversation"
   },

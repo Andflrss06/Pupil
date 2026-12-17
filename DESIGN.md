@@ -13,16 +13,16 @@ colors:
   rule: "rgba(26, 26, 24, 0.16)"
 typography:
   display:
-    fontFamily: "Mukta, system-ui, sans-serif"
-    fontSize: "32px"
+    fontFamily: "Inter, \"Noto Sans Devanagari\", system-ui, sans-serif"
+    fontSize: "20px"
     fontWeight: 700
-    lineHeight: 1.05
-    letterSpacing: "-0.025em"
+    lineHeight: 1.15
+    letterSpacing: "-0.02em"
   body:
-    fontFamily: "Mukta, system-ui, sans-serif"
-    fontSize: "15px"
+    fontFamily: "Inter, \"Noto Sans Devanagari\", system-ui, sans-serif"
+    fontSize: "12.5px"
     fontWeight: 400
-    lineHeight: 1.25
+    lineHeight: 1.375
     letterSpacing: "0em"
   caption:
     fontFamily: "\"Tiro Devanagari Hindi\", Georgia, serif"
@@ -37,17 +37,29 @@ typography:
     lineHeight: 1.375
     letterSpacing: "0em"
   label:
-    fontFamily: "Mukta, system-ui, sans-serif"
+    fontFamily: "Inter, \"Noto Sans Devanagari\", system-ui, sans-serif"
     fontSize: "9.5px"
     fontWeight: 700
-    lineHeight: 1.2
+    lineHeight: 1.5
     letterSpacing: "0.17em"
   action:
-    fontFamily: "Mukta, system-ui, sans-serif"
+    fontFamily: "Inter, \"Noto Sans Devanagari\", system-ui, sans-serif"
     fontSize: "15.5px"
     fontWeight: 600
     lineHeight: 1.375
     letterSpacing: "0em"
+  branch-question:
+    fontFamily: "Inter, \"Noto Sans Devanagari\", system-ui, sans-serif"
+    fontSize: "15px"
+    fontWeight: 600
+    lineHeight: 1.375
+    letterSpacing: "0em"
+  wordmark:
+    fontFamily: "Solway, Georgia, serif"
+    fontSize: "40px"
+    fontWeight: 700
+    lineHeight: 1
+    letterSpacing: "-0.035em"
 rounded:
   mark: "2px"
   tape: "0px"
@@ -78,7 +90,7 @@ components:
     textColor: "{colors.ink}"
     typography: "{typography.body}"
     height: "44px"
-    padding: "0 6px"
+    padding: "0 4px (0 6px from 640px)"
   slip:
     backgroundColor: "{colors.paper-raised}"
     textColor: "{colors.ink}"
@@ -87,7 +99,7 @@ components:
     padding: "10px 12px 14px"
   branch-label:
     textColor: "{colors.ink}"
-    typography: "{typography.label}"
+    typography: "{typography.branch-question}"
   refusal-note:
     textColor: "{colors.refusal-rust}"
     typography: "{typography.annotation}"
@@ -101,7 +113,7 @@ components:
 
 Pupil looks like the sheet a student pins above a desk: one hand-ruled spine, four branches of words, a highlighter for every choice, and a taped slip at the foot that says the student back to them. The interface is paper, ink, tape and one saturated mark. It is not a form, a chip picker, or an RPG character creator, and it never borrows their furniture. The landing page opens with the same hand: a single drawn eye, its pupil following the pointer, above the wordmark and a handwritten line.
 
-The world is built from materials that behave like stationery: a fine paper grain over the whole ground, slightly off-axis rules, a spine that draws down once on arrival, a slip rotated under tape. Typography splits the work: Mukta sets everything printed on the poster, Tiro Devanagari Hindi italic sets the handwritten annotations — the topic instruction, the live sentence, and the refusal note. Hindi is set in the same faces, never a system fallback.
+The world is built from materials that behave like stationery: a fine paper grain over the whole ground, slightly off-axis rules, a spine that draws down once on arrival, a slip rotated under tape. Typography splits the work: Inter sets the printed words on the poster (display, body, label and action), Solway sets only the wordmark, and Tiro Devanagari Hindi sets the handwritten annotations — the refusal note, brief asides, and the live sentence. Hindi always renders in a loaded font — Tiro Devanagari Hindi for annotations and Noto Sans Devanagari for UI text — and never a system fallback.
 
 The tone is a good notebook and a sharp friend. Copy is direct, lowercase where the poster would be, and never cheerleading. The only celebratory gesture is the highlighter, and it only appears where the student has chosen something.
 
@@ -146,25 +158,26 @@ The night sheet is the same poster under a desk lamp, not an "AI dark theme": wa
 
 ## Typography
 
-**Display / Body Fonts:** Mukta (400–800), with system-ui and sans-serif fallbacks, for every printed word. **Annotation Font:** Tiro Devanagari Hindi (regular and italic), for handwritten notes and the live sentence.
+**Display / Body Fonts:** Inter (400–800), with Noto Sans Devanagari (400–700) as its Devanagari companion, then system-ui and sans-serif fallbacks, for display, body, branch question, label and action text. **Wordmark Font:** Solway (700), for the lowercase "pupil" wordmark only. **Annotation Font:** Tiro Devanagari Hindi (regular and italic), for caption and annotation text, handwritten notes and the live sentence.
 
-Mukta's humanist forms hold Latin and Devanagari at the same rhythm, so the poster does not change voice between languages. Tiro is reserved for the hand: annotations are italic, slightly warmer, and always shorter than the printed copy.
+Inter carries the printed poster and Solway appears only in the wordmark. Noto Sans Devanagari follows Inter in the sans stack, so Hindi UI copy always renders in a loaded face and never falls back to a system font. Tiro is reserved for the hand and serves as the Devanagari companion for annotations: they are italic, slightly warmer, and always shorter than the printed copy.
 
 ### Hierarchy
 
-- **Wordmark** (700, 40px, 1, -0.035em; 48px from 640px): the landing page's lowercase "pupil" set directly under the eye.
-- **Display** (700, 32px, 1.05, -0.025em; 40px from 640px): the topic as a wrapping headline. It grows with its content instead of scrolling sideways.
-- **Title** (700, 15.5px/600 action): the primary button label and the strongest control voice.
-- **Body** (400, 15px, 1.25; 16px from 640px): trait leaves, with 44px rows so the words are comfortable to tap.
+- **Wordmark** (Solway, 700, 40px, 1, -0.035em; 48px from 640px): the landing page's lowercase "pupil" set directly under the eye.
+- **Display** (Inter, 700, 20px, 1.15, -0.02em; 24px from 640px): the topic field headline on the builder. Chat and Result reuse the display face for their topic titles at 26px/1.1 (32px from 640px) and 28px/1.1 (34px from 640px).
+- **Title** (Inter, 600, 15.5px, 1.375): the primary button label and the strongest control voice; this is the action token.
+- **Body** (Inter, 400, 12.5px, 1.375; 13px from 640px): trait leaves, with 44px rows so the words are comfortable to tap. Running text (chat messages, summaries, the composer) ships larger in Inter at 15px/1.625, and section headings use Inter 600 at 16px/1.375.
 - **Caption** (Tiro, 400, 16.5px, 1.5; 17.5px from 640px): the live sentence on the slip.
-- **Annotation** (Tiro italic, 12.5px, 1.375): the topic instruction and refusal notes.
-- **Label** (700, 9.5px, 0.17em tracking, uppercase; 10px from 640px): branch names, slip label, masthead at 0.2em.
+- **Annotation** (Tiro italic, 400, 12.5px, 1.375): refusal notes and short inline status notes; other handwritten asides share the face at 13–18.5px with relaxed leading.
+- **Branch question** (Inter, 600, 15px, 1.375, 0em tracking, sentence case): the builder's branch questions ("Who are you teaching?"); no uppercase transform.
+- **Label** (Inter, 700, 9.5px, 1.5, 0.17em tracking, uppercase; 10px from 640px): the slip label only.
 
 ## Layout
 
 Mobile-first with a 390px reference. A single sheet is centred at a maximum width of 38rem and carries 20px side gutters, widening to 32px from 640px. The page always fills at least the dynamic viewport height, and the sheet keeps an even 20px gutter above and below so its edges never touch the viewport and the builder stays above the fold.
 
-The spine sits 21px from the sheet's content edge; branches start at 44px, leaving the spine its own gutter. Branch rows are tight (12px between branches) while the slip and action are pushed to the foot with `margin-top: auto`, so the builder breathes in the middle and the payoff stays in thumb reach. The footer is sticky at the bottom, keeps 16px of inner bottom padding so the action never touches the sheet edge, and reserves the device safe-area inset.
+The spine sits 21px from the sheet's content edge; branches start at 44px, leaving the spine its own gutter. Branch rows are tight (12px between branches) while the slip and action are pushed to the foot with `margin-top: auto`, so the builder breathes in the middle and the payoff stays in thumb reach. The footer is opaque and docked at the bottom and never overlays content; it keeps 16px of inner bottom padding so the action never touches the sheet edge, and reserves the device safe-area inset.
 
 The landing page centres its hero between the masthead and the action: the eye, then the wordmark 24px below it, then a 25rem-wide serif line 12px below that. The action stays at the foot of the sheet, in thumb reach, rather than crowding the mark.
 
@@ -177,7 +190,6 @@ The world is flat paper with three lifted pieces: the sheet, the taped slip, and
 - **Sheet lift:** `0 2px 4px rgba(26, 26, 24, 0.10), 0 16px 36px rgba(26, 26, 24, 0.16)` under the sheet, which carries a 1px rule edge all around so it reads as a piece of paper taped to a wall.
 - **Slip lift:** `1px 2px 6px rgba(26, 26, 24, 0.09)` under the raised slip.
 - **Tape lift:** `0 1px 2px rgba(0, 0, 0, 0.06)` on the page tape; `0 1px 1px rgba(26, 26, 24, 0.05)` on the slip tape.
-- **Eye lift:** the landing eye casts a soft ink shadow (`--shadow-eye`, blurred 4.2px in the drawing's units) that leans away from the pointer, up to 6px horizontally and 4.5px vertically. At night the same layer becomes a faint paper glow centred on the eye (`--eye-shadow-shift` drops to 0). It collapses with the blink and rests under reduced motion.
 - **Paper grain:** an inline SVG fractal-noise tile at 13% opacity over a 55% layer, multiplied by the ground; it never sits above interactive text.
 - **Focus:** a 2px ink outline with 3px offset; the browser default ring is replaced everywhere.
 
@@ -187,13 +199,13 @@ Almost nothing is rounded. Leaves are bare words, buttons are rectangles, the sl
 
 ## Components
 
-**Landing mark.** The drawn eye sits centred above the lowercase wordmark (152–200px wide). It is line art in `currentColor`, so it is ink on paper and paper on ink. The pupil follows a mouse or pen across the page (up to 9px horizontally, 6.5px vertically, in the drawing's own units), the whole mark casts a soft shadow that leans away from the pointer by day and a faint centred glow by night, and the lids blink on a 2.6–6s beat. Touch pointers do not drag the pupil, and `prefers-reduced-motion` stops all three motions while leaving the eye looking straight ahead. The eye is the brand mark, not the student: the live sentence remains the student's presence.
+**Landing mark.** The drawn eye sits centred above the lowercase wordmark (152–200px wide). It is line art in `currentColor`, so it is ink on paper and paper on ink. The pupil follows a mouse or pen across the page (up to 9px horizontally, 6.5px vertically, in the drawing's own units) and the lids blink on a 2.6-6s beat. Touch pointers do not drag the pupil, and `prefers-reduced-motion` stops all three motions while leaving the eye looking straight ahead. The eye is the brand mark, not the student: the live sentence remains the student's presence.
 
 **Topic headline.** A borderless textarea that reads as the poster's title. It wraps, grows with the content, caps at 120 characters, and refuses newlines. Empty, it shows a muted question; filled, it is full ink. The 212px hand rule below it is the field's only chrome. Focus is the global 2px ink ring.
 
-**Poster leaf.** A 44px-tall bare word button with a 6px horizontal pad. Hover adds a thin ink underline. Selected leaves get the 62% highlighter swipe, which extends 2px left and 6px right of the word, sits 1.15em tall, and draws in over 260ms. Blocked leaves are muted, struck through, still focusable, and explain themselves when activated.
+**Poster leaf.** A 44px-tall bare word button with a 4px horizontal pad (6px from 640px). Hover adds a thin ink underline. Selected leaves get the 62% highlighter swipe, which extends 2px left and 6px right of the word, sits 1.15em tall, and draws in over 260ms. Blocked leaves are muted, struck through, still focusable, and explain themselves when activated.
 
-**Branch.** A black node on the spine, a 9.5px tracked-caps label in ink, an optional quiet limit at the right, and a wrapped run of leaves. There is no rule under a branch heading; the spine is the only line.
+**Branch.** A black node on the spine, a 15px semibold sentence-case question in ink, an optional quiet limit at the right, and a wrapped run of leaves. There is no rule under a branch heading; the spine is the only line.
 
 **Refusal note.** Appears under the branch in Tiro italic rust at 12.5px, announced politely. It names the conflicting trait ("clashes with curious") rather than saying "invalid".
 

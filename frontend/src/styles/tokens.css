@@ -28,9 +28,6 @@
   /* Materials */
   --tape: rgba(226, 214, 180, 0.72);
   --shadow-slip: rgba(26, 26, 24, 0.09);
-  --shadow-eye: rgba(26, 26, 24, 0.26);
-  /* How far the eye's cast layer leans away from the pointer. */
-  --eye-shadow-shift: 1;
   --shadow-sheet-near: rgba(26, 26, 24, 0.1);
   --shadow-sheet-far: rgba(26, 26, 24, 0.16);
   --shadow-sheet: 0 2px 4px var(--shadow-sheet-near), 0 16px 36px var(--shadow-sheet-far);
@@ -72,9 +69,6 @@
 
   --tape: rgba(126, 112, 78, 0.5);
   --shadow-slip: rgba(0, 0, 0, 0.5);
-  /* At night the same layer becomes a faint paper glow, centred on the eye. */
-  --shadow-eye: rgba(242, 238, 225, 0.24);
-  --eye-shadow-shift: 0;
   --shadow-sheet-near: rgba(0, 0, 0, 0.5);
   --shadow-sheet-far: rgba(0, 0, 0, 0.65);
   --shadow-sheet: 0 2px 4px var(--shadow-sheet-near), 0 18px 44px var(--shadow-sheet-far);

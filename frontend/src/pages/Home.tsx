@@ -116,7 +116,10 @@ export default function Home() {
         </section>
 
         <section aria-labelledby="home-sessions-heading" className="mt-2 flex-1">
-          <h2 id="home-sessions-heading" className="stamp">
+          <h2
+            id="home-sessions-heading"
+            className="text-[16px] font-semibold leading-snug text-ink"
+          >
             {t('home.recentHeading')}
           </h2>
 

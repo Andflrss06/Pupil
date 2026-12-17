@@ -4,16 +4,18 @@
   "new": {
     "backHome": "Volver al inicio",
     "classHeading": "La clase de hoy es...",
-    "builderPrompt": "Elige abajo quién te escucha.",
     "topicLabel": "Tema de la clase de hoy",
     "topicPlaceholder": "ej. La fotosíntesis, Segunda Guerra Mundial...",
     "topicHint": "Lo que ya viste en clase.",
-    "traitsUsed": "{{count}} de 5 rasgos",
+    "traitsUsed": "{{count}} rasgos elegidos",
     "sayBack": "Dilo tú",
     "start": "Empezar a explicar",
     "starting": "Iniciando sesión...",
     "preparing": "Preparando a tu estudiante...",
     "startHint": "Escribe el tema y elige quién escucha para empezar.",
+    "missingTopic": "Escribe un tema para empezar.",
+    "missingListener": "Elige quién escucha para empezar.",
+    "missingUpload": "Espera a que terminen las subidas.",
     "profileEmpty": "Todavía nadie.",
     "profileEmptyHint": "Elige rasgos y el estudiante aparece aquí."
   },
@@ -27,7 +29,14 @@
   "builder": {
     "loading": "Cargando opciones de estudiante...",
     "seeMore": "Ver más ({{count}})",
-    "seeFewer": "Ver menos"
+    "seeFewer": "Ver menos",
+    "hintLabel": "¿Qué significa {{category}}?",
+    "hints": {
+      "age_level": "Define quién es el estudiante: su edad y su contexto. Esto marca el vocabulario, el tono y el ritmo que usa mientras le explicas.",
+      "interest": "Elige lo que le interesa al estudiante para que conecte tu explicación con cosas que ya disfruta.",
+      "accessibility": "Le indica al estudiante cómo aprendes mejor para que la explicación sea más fácil de seguir, por ejemplo con frases cortas o ejemplos concretos.",
+      "personality": "Define la actitud del estudiante, como curioso, escéptico, impaciente o tímido, y cambia las preguntas que hace."
+    }
   },
   "reason": {
     "conflict": "choca con {{name}}",
@@ -166,6 +175,9 @@
     "finish": "Terminar y recibir evaluación",
     "finishing": "Evaluando tu explicación...",
     "finishHint": "Envía al menos {{remaining}} explicación(es) más para desbloquear la evaluación.",
+    "finishConfirmTitle": "¿Terminar esta sesión?",
+    "finishConfirmBody": "Recibirás tu evaluación ahora y no podrás añadir más explicaciones.",
+    "keepExplaining": "Seguir explicando",
     "materialsIgnored": "Se ignoraron {{count}} archivo(s) porque no correspondían a este tema.",
     "dismiss": "Cerrar"
   },
@@ -174,6 +186,7 @@
     "loading": "Cargando tu evaluación...",
     "loadErrorTitle": "No se pudo cargar la evaluación",
     "totalScore": "Puntuación total",
+    "scoreMeaning": "Qué tan bien enseñaría tu explicación a este estudiante, sobre 100.",
     "scoreAnnouncement": "Puntuación total: {{score}} de 100.",
     "scoreAccuracy": "Precisión",
     "scoreClarity": "Claridad",
@@ -182,12 +195,12 @@
     "summary": "Resumen",
     "strengths": "Lo que funcionó bien",
     "noStrengths": "Sigue así: explica un poco más la próxima vez para reforzar tus puntos fuertes.",
-    "gaps": "Lagunas de conocimiento",
+    "gaps": "Qué trabajar",
     "noGaps": "No se detectaron lagunas importantes en esta sesión.",
     "suggestedNext": "Qué repasar después",
-    "tryAgainDifferent": "Intentar de nuevo con otro estudiante",
-    "restartSame": "Reiniciar con el mismo alumno",
-    "restarting": "Reiniciando sesión...",
+    "tryAgainDifferent": "Otro alumno",
+    "restartSame": "Mismo alumno",
+    "restarting": "Iniciando...",
     "backHome": "Volver al inicio",
     "reviewChat": "Revisar conversación"
   },

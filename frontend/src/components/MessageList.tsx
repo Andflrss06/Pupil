@@ -15,16 +15,15 @@ export default function MessageList({
   onRetryMessage,
   retryDisabled,
 }: MessageListProps) {
-  const bottomRef = useRef<HTMLDivElement>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-    bottomRef.current?.scrollIntoView({
+    const container = scrollRef.current
+    if (!container) return
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    container.scrollTo({
+      top: container.scrollHeight,
       behavior: prefersReducedMotion ? 'auto' : 'smooth',
-      block: 'end',
     })
   }, [messages.length, isTyping])
 
@@ -34,7 +33,10 @@ export default function MessageList({
     .find((msg) => msg.role === 'student')
 
   return (
-    <div className="flex-1 space-y-4 py-4">
+    <div
+      ref={scrollRef}
+      className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain py-4"
+    >
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {latestStudentMessage?.content ?? ''}
       </div>
@@ -49,7 +51,6 @@ export default function MessageList({
       ))}
 
       {isTyping && <TypingIndicator />}
-      <div ref={bottomRef} aria-hidden="true" />
     </div>
   )
 }
