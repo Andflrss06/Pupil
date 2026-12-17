@@ -240,6 +240,8 @@ export default function MaterialUploader({ items, onChange }: MaterialUploaderPr
           type="file"
           multiple
           accept={ACCEPT_ATTR}
+          tabIndex={-1}
+          aria-hidden="true"
           onChange={(event) => {
             handleFiles(event.target.files)
             event.target.value = ''
@@ -295,7 +297,7 @@ export default function MaterialUploader({ items, onChange }: MaterialUploaderPr
                 }`}
               >
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13.5px] font-medium text-ink">{item.filename}</p>
+                  <p className="break-words text-[13.5px] font-medium text-ink">{item.filename}</p>
                   <p className="tnum text-[11.5px] text-[color:var(--ink-muted)]">
                     {item.kind ? `${t(`materials.kind.${item.kind}`)} · ` : ''}
                     {formatSize(item.sizeBytes, locale)} ·{' '}
@@ -314,6 +316,7 @@ export default function MaterialUploader({ items, onChange }: MaterialUploaderPr
                     <button
                       type="button"
                       onClick={() => handleRetry(item)}
+                      aria-label={t('materials.retryFile', { name: item.filename })}
                       className="inline-flex min-h-[44px] items-center px-2.5 text-[12.5px] font-semibold text-ink underline decoration-2 underline-offset-4"
                     >
                       {t('chat.retry')}

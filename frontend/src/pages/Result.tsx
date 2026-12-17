@@ -40,14 +40,22 @@ export default function Result() {
   const [errorKey, setErrorKey] = useState<string | null>(null)
   const [restarting, setRestarting] = useState(false)
   const [restartErrorKey, setRestartErrorKey] = useState<string | null>(null)
-  const [translatedByLang, setTranslatedByLang] = useState<
+  const [translations, setTranslations] = useState<
     Partial<Record<SessionLanguage, EvaluationTranslation>>
   >({})
-  const [translating, setTranslating] = useState(false)
+  const [translationErrorKey, setTranslationErrorKey] = useState<string | null>(null)
+  const [translationAttempt, setTranslationAttempt] = useState(0)
+  const loadingStatusRef = useRef<HTMLParagraphElement>(null)
+  const errorHeadingRef = useRef<HTMLHeadingElement>(null)
+  const resultHeadingRef = useRef<HTMLHeadingElement>(null)
+  const retryingLoadRef = useRef(false)
+  const focusedResultRef = useRef<string | null>(null)
+  const restartStatusRef = useRef<HTMLSpanElement>(null)
+  const restartErrorRef = useRef<HTMLParagraphElement>(null)
 
-  const resolvedLang = i18n.resolvedLanguage ?? 'en'
-  const activeLang: SessionLanguage =
-    resolvedLang === 'es' || resolvedLang === 'hi' ? resolvedLang : 'en'
+  const resolvedLanguage = i18n.resolvedLanguage ?? 'en'
+  const activeLanguage: SessionLanguage =
+    resolvedLanguage === 'es' || resolvedLanguage === 'hi' ? resolvedLanguage : 'en'
 
   const loadResult = useCallback(async () => {
     if (!sessionId) {
@@ -61,17 +69,18 @@ export default function Result() {
     try {
       const data = await getSession(sessionId)
       setSession(data)
+      // Seed the evaluation's original language so switching back is instant.
       if (data.evaluation) {
-        const evalData = data.evaluation
-        setTranslatedByLang({
+        setTranslations({
           [data.language]: {
             language: data.language,
-            strengths: evalData.strengths,
-            gaps: evalData.gaps,
-            summary: evalData.summary,
-            suggested_next: evalData.suggested_next,
+            strengths: data.evaluation.strengths,
+            gaps: data.evaluation.gaps,
+            summary: data.evaluation.summary,
+            suggested_next: data.evaluation.suggested_next,
           },
         })
+        setTranslationErrorKey(null)
       }
     } catch (error) {
       if (error instanceof ApiError && (error.status === 404 || error.status === 403)) {
@@ -88,6 +97,64 @@ export default function Result() {
     void loadResult()
   }, [loadResult])
 
+  useEffect(() => {
+    let frame: number | undefined
+    if (loading) {
+      if (retryingLoadRef.current) {
+        frame = window.requestAnimationFrame(() => loadingStatusRef.current?.focus())
+      }
+    } else if (notFound || errorKey || !session) {
+      retryingLoadRef.current = false
+      frame = window.requestAnimationFrame(() => errorHeadingRef.current?.focus())
+    } else if (focusedResultRef.current !== sessionId) {
+      focusedResultRef.current = sessionId ?? null
+      frame = window.requestAnimationFrame(() => resultHeadingRef.current?.focus())
+    }
+    return () => {
+      if (frame !== undefined) window.cancelAnimationFrame(frame)
+    }
+  }, [loading, notFound, errorKey, session, sessionId])
+
+  useEffect(() => {
+    if (!restarting) return
+    const frame = window.requestAnimationFrame(() => restartStatusRef.current?.focus())
+    return () => window.cancelAnimationFrame(frame)
+  }, [restarting])
+
+  useEffect(() => {
+    if (!restartErrorKey) return
+    const frame = window.requestAnimationFrame(() => restartErrorRef.current?.focus())
+    return () => window.cancelAnimationFrame(frame)
+  }, [restartErrorKey])
+
+  // Feedback prose follows the language chosen on this card. The backend
+  // returns the original when the target matches, otherwise a cached or
+  // freshly translated copy; the topic title is never translated.
+  useEffect(() => {
+    if (!session?.evaluation || !sessionId) return
+    if (translations[activeLanguage]) {
+      setTranslationErrorKey(null)
+      return
+    }
+
+    let cancelled = false
+    setTranslationErrorKey(null)
+
+    translateEvaluation(sessionId, activeLanguage)
+      .then((translated) => {
+        if (cancelled) return
+        setTranslations((prev) => ({ ...prev, [translated.language]: translated }))
+      })
+      .catch(() => {
+        if (cancelled) return
+        setTranslationErrorKey('result.translateError')
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [activeLanguage, session, sessionId, translations, translationAttempt])
+
   // Play review.mp3 only when arriving straight from finishing a session, never from history.
   useEffect(() => {
     if (
@@ -102,49 +169,20 @@ export default function Result() {
     }
   }, [fromFinish, location.pathname, navigate, playSound, session])
 
-  // Translate evaluation content whenever the user switches UI language on the Result screen.
-  useEffect(() => {
-    if (!session || session.status !== 'finished' || !session.evaluation) return
-    if (translatedByLang[activeLang]) {
-      setTranslating(false)
-      return
-    }
-
-    let cancelled = false
-    setTranslating(true)
-
-    translateEvaluation(session.id, activeLang, {
-      sourceLang: session.language,
-      strengths: session.evaluation.strengths,
-      gaps: session.evaluation.gaps,
-      summary: session.evaluation.summary,
-      suggested_next: session.evaluation.suggested_next,
-    })
-      .then((translated) => {
-        if (cancelled) return
-        setTranslatedByLang((prev) => ({ ...prev, [activeLang]: translated }))
-        setTranslating(false)
-      })
-      .catch(() => {
-        if (cancelled) return
-        // Silently keep the original evaluation text without showing an error banner.
-        setTranslating(false)
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [activeLang, session, translatedByLang])
-
-  // Render the student profile sentence in the active UI language so nothing stays mixed.
+  // The profile explanation follows the language chosen on this card (the
+  // switcher above), so it always matches the labels; the topic title below
+  // is rendered verbatim from the session and never translated.
   const profileSentence = useMemo(() => {
     if (!session) return null
-    return buildProfileSentence(session.trait_ids, t, activeLang)
-  }, [session, t, activeLang])
+    return buildProfileSentence(session.trait_ids, t, activeLanguage)
+  }, [session, t, activeLanguage])
 
   if (loading) {
     return (
-      <main className="paper-grain flex min-h-dvh items-center justify-center overflow-clip bg-paper p-4 sm:p-6">
+      <main
+        aria-busy="true"
+        className="paper-grain flex min-h-dvh items-center justify-center overflow-clip bg-paper p-4 sm:p-6"
+      >
         <div className={cardShellClass}>
           <span
             aria-hidden="true"
@@ -156,12 +194,19 @@ export default function Result() {
               <Link to="/" className={backLinkClass}>
                 {t('result.backHome')}
               </Link>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <ThemeToggle />
                 <LanguageSwitcher />
               </div>
             </header>
-            <p className="mt-16 font-serif text-[15px] italic text-[color:var(--ink-muted)]">
+            <p
+              ref={loadingStatusRef}
+              role="status"
+              aria-live="polite"
+              aria-busy="true"
+              tabIndex={-1}
+              className="mt-16 font-serif text-[15px] italic text-[color:var(--ink-muted)]"
+            >
               {t('result.loading')}
             </p>
           </div>
@@ -184,24 +229,35 @@ export default function Result() {
               <Link to="/" className={backLinkClass}>
                 {t('result.backHome')}
               </Link>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <ThemeToggle />
                 <LanguageSwitcher />
               </div>
             </header>
             <div className="mt-14">
-              <h1 className="text-[28px] font-bold leading-tight text-ink">
+              <h1
+                ref={errorHeadingRef}
+                tabIndex={-1}
+                className="text-[28px] font-bold leading-tight text-ink"
+              >
                 {notFound ? t('chat.notFoundTitle') : t('result.loadErrorTitle')}
               </h1>
               <div aria-hidden="true" className="title-rule" />
-              <p className="mt-4 max-w-[24rem] text-[15px] leading-relaxed text-[color:var(--ink-muted)]">
+              <p
+                role="alert"
+                aria-live="assertive"
+                className="mt-4 max-w-[24rem] text-[15px] leading-relaxed text-[color:var(--ink-muted)]"
+              >
                 {notFound ? t('chat.notFoundBody') : t(errorKey ?? 'errors.generic')}
               </p>
               {!notFound && (
                 <div className="mt-8">
                   <button
                     type="button"
-                    onClick={() => void loadResult()}
+                    onClick={() => {
+                      retryingLoadRef.current = true
+                      void loadResult()
+                    }}
                     className="inline-flex min-h-[44px] items-center border border-ink px-4 text-[14px] font-semibold text-ink"
                   >
                     {t('chat.retry')}
@@ -220,7 +276,7 @@ export default function Result() {
   }
 
   const { evaluation } = session
-  const displayedEval = translatedByLang[activeLang] ?? evaluation
+  const displayedText = translations[activeLanguage]
 
   const retryParams = new URLSearchParams({ topic: session.topic_title })
   if (session.trait_ids.length > 0) {
@@ -257,13 +313,17 @@ export default function Result() {
               <Link to="/" className={backLinkClass}>
                 {t('result.backHome')}
               </Link>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <ThemeToggle />
                 <LanguageSwitcher />
               </div>
             </div>
 
-            <h1 className="mt-2 text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-ink sm:text-[34px]">
+            <h1
+              ref={resultHeadingRef}
+              tabIndex={-1}
+              className="mt-2 break-words text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-ink sm:text-[34px]"
+            >
               {session.topic_title}
             </h1>
             <div aria-hidden="true" className="title-rule" />
@@ -278,78 +338,104 @@ export default function Result() {
           <div className="mt-6 space-y-6">
             <ScoreCard evaluation={evaluation} />
 
-            {translating && (
-              <p
-                role="status"
-                aria-live="polite"
-                className="font-serif text-[13.5px] italic text-[color:var(--ink-muted)]"
-              >
-                {t('result.translating')}
-              </p>
-            )}
-
-            <section aria-labelledby="result-summary-heading">
-              <h2 id="result-summary-heading" className={sectionHeadingClass}>
-                {t('result.summary')}
-              </h2>
-              <p className="mt-2 text-[15px] leading-relaxed text-ink">
-                {displayedEval.summary}
-              </p>
-            </section>
-
-            <section aria-labelledby="result-strengths-heading">
-              <h2 id="result-strengths-heading" className={sectionHeadingClass}>
-                {t('result.strengths')}
-              </h2>
-              {displayedEval.strengths.length > 0 ? (
-                <ul className="mt-2 space-y-1.5 border-l-2 border-ink pl-3.5 text-[14.5px] leading-relaxed text-ink">
-                  {displayedEval.strengths.map((item, idx) => (
-                    <li key={idx}>{item}</li>
-                  ))}
-                </ul>
+            {!displayedText ? (
+              translationErrorKey ? (
+                <div role="alert" className="space-y-2">
+                  <p className="text-[14px] text-[color:var(--alert)]">
+                    {t(translationErrorKey)}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTranslationErrorKey(null)
+                      setTranslationAttempt((attempt) => attempt + 1)
+                    }}
+                    className="inline-flex min-h-[44px] items-center border border-ink px-4 text-[14px] font-semibold text-ink"
+                  >
+                    {t('chat.retry')}
+                  </button>
+                </div>
               ) : (
-                <p className="mt-2 font-serif text-[14px] italic text-[color:var(--ink-muted)]">
-                  {t('result.noStrengths')}
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className="font-serif text-[13.5px] italic text-[color:var(--ink-muted)]"
+                >
+                  {t('result.translating')}
                 </p>
-              )}
-            </section>
+              )
+            ) : (
+              <>
+                <section aria-labelledby="result-summary-heading">
+                  <h2 id="result-summary-heading" className={sectionHeadingClass}>
+                    {t('result.summary')}
+                  </h2>
+                  <p className="mt-2 text-[15px] leading-relaxed text-ink">
+                    {displayedText.summary}
+                  </p>
+                </section>
 
-            <section aria-labelledby="result-gaps-heading">
-              <h2 id="result-gaps-heading" className={sectionHeadingClass}>
-                {t('result.gaps')}
-              </h2>
-              {displayedEval.gaps.length > 0 ? (
-                <ul className="mt-2 space-y-1.5 border-l-2 border-ink pl-3.5 text-[14.5px] leading-relaxed text-ink">
-                  {displayedEval.gaps.map((gap, idx) => (
-                    <li key={idx}>{gap}</li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="mt-2 font-serif text-[14px] italic text-[color:var(--ink-muted)]">
-                  {t('result.noGaps')}
-                </p>
-              )}
-            </section>
+                <section aria-labelledby="result-strengths-heading">
+                  <h2 id="result-strengths-heading" className={sectionHeadingClass}>
+                    {t('result.strengths')}
+                  </h2>
+                  {displayedText.strengths.length > 0 ? (
+                    <ul className="mt-2 space-y-1.5 border-l-2 border-ink pl-3.5 text-[14.5px] leading-relaxed text-ink">
+                      {displayedText.strengths.map((item, idx) => (
+                        <li key={idx}>{item}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-2 font-serif text-[14px] italic text-[color:var(--ink-muted)]">
+                      {t('result.noStrengths')}
+                    </p>
+                  )}
+                </section>
 
-            {displayedEval.suggested_next && (
-              <section
-                aria-labelledby="result-next-heading"
-                className="border-t border-[color:var(--rule)] pt-4"
-              >
-                <h2 id="result-next-heading" className={sectionHeadingClass}>
-                  {t('result.suggestedNext')}
-                </h2>
-                <p className="mt-1.5 font-serif text-[15px] italic leading-relaxed text-ink">
-                  {displayedEval.suggested_next}
-                </p>
-              </section>
+                <section aria-labelledby="result-gaps-heading">
+                  <h2 id="result-gaps-heading" className={sectionHeadingClass}>
+                    {t('result.gaps')}
+                  </h2>
+                  {displayedText.gaps.length > 0 ? (
+                    <ul className="mt-2 space-y-1.5 border-l-2 border-ink pl-3.5 text-[14.5px] leading-relaxed text-ink">
+                      {displayedText.gaps.map((gap, idx) => (
+                        <li key={idx}>{gap}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-2 font-serif text-[14px] italic text-[color:var(--ink-muted)]">
+                      {t('result.noGaps')}
+                    </p>
+                  )}
+                </section>
+
+                {displayedText.suggested_next && (
+                  <section
+                    aria-labelledby="result-next-heading"
+                    className="border-t border-[color:var(--rule)] pt-4"
+                  >
+                    <h2 id="result-next-heading" className={sectionHeadingClass}>
+                      {t('result.suggestedNext')}
+                    </h2>
+                    <p className="mt-1.5 font-serif text-[15px] italic leading-relaxed text-ink">
+                      {displayedText.suggested_next}
+                    </p>
+                  </section>
+                )}
+              </>
             )}
           </div>
         </div>
 
         <footer className="shrink-0 border-t border-[color:var(--rule)] bg-paper px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 sm:px-8">
           {restartErrorKey && (
-            <p role="alert" className="mb-2 text-[13px] text-[color:var(--alert)]">
+            <p
+              ref={restartErrorRef}
+              role="alert"
+              aria-live="assertive"
+              tabIndex={-1}
+              className="mb-2 text-[13px] text-[color:var(--alert)]"
+            >
               {t(restartErrorKey)}
             </p>
           )}
@@ -379,6 +465,7 @@ export default function Result() {
               type="button"
               onClick={() => void handleRestartSame()}
               disabled={restarting}
+              aria-busy={restarting || undefined}
               className="flex min-h-[52px] items-center justify-between gap-2 border border-ink bg-transparent px-2 py-2.5 text-left text-[15.5px] font-semibold leading-snug text-ink transition-colors hover:bg-[color:var(--rule-soft)] disabled:cursor-not-allowed disabled:opacity-40 sm:px-4"
             >
               <span>{restarting ? t('result.restarting') : t('result.restartSame')}</span>
@@ -400,6 +487,15 @@ export default function Result() {
               </svg>
             </button>
           </div>
+          <span
+            ref={restartStatusRef}
+            role="status"
+            aria-live="polite"
+            tabIndex={-1}
+            className="sr-only"
+          >
+            {restarting ? t('result.restarting') : ''}
+          </span>
 
           <div className="mt-1 flex flex-wrap items-center justify-end gap-x-4">
             <Link
