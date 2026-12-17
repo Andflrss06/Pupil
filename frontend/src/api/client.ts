@@ -256,14 +256,23 @@ export function finishSession(sessionId: string): Promise<Evaluation> {
   })
 }
 
-export function translateEvaluation(
+export async function translateEvaluation(
   sessionId: string,
   lang: SessionLanguage,
 ): Promise<EvaluationTranslation> {
-  return request<EvaluationTranslation>(
-    `/api/sessions/${encodeURIComponent(sessionId)}/evaluation/translate?lang=${encodeURIComponent(lang)}`,
-    { method: 'POST' },
-  )
+  try {
+    return await request<EvaluationTranslation>(
+      `/api/sessions/${encodeURIComponent(sessionId)}/evaluation/translate?lang=${encodeURIComponent(lang)}`,
+      { method: 'POST' },
+    )
+  } catch (error) {
+    // If the deployed backend doesn't have the translate route yet (generic 404 "Not Found"),
+    // avoid falsely telling the user "This session could not be found."
+    if (error instanceof ApiError && error.status === 404 && error.detail === 'Not Found') {
+      throw new ApiError(404, 'ai_unavailable', 'Translation endpoint not available yet')
+    }
+    throw error
+  }
 }
 
 /** Map backend error codes and network failures to i18n keys under `errors.*`. */
