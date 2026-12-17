@@ -23,13 +23,21 @@ export default function ChatBubble({
 }: ChatBubbleProps) {
   const { t } = useTranslation()
   const retryRef = useRef<HTMLButtonElement>(null)
+  const bubbleRef = useRef<HTMLDivElement>(null)
   const isUser = message.role === 'user'
   const isFailed = message.status === 'failed'
   const isSending = message.status === 'sending'
 
   useEffect(() => {
-    if (focusRetry && isFailed) retryRef.current?.focus()
-  }, [focusRetry, isFailed])
+    if (!focusRetry) return
+    if (isFailed) {
+      retryRef.current?.focus()
+    } else if (isSending) {
+      // The Retry button unmounts while the retry is in flight; keep focus on
+      // the message instead of dropping it to the body.
+      bubbleRef.current?.focus()
+    }
+  }, [focusRetry, isFailed, isSending])
 
   return (
     <div className={`flex flex-col ${isUser ? 'items-end pl-8' : 'items-start pr-8'}`}>
@@ -38,6 +46,8 @@ export default function ChatBubble({
       </span>
 
       <div
+        ref={bubbleRef}
+        tabIndex={focusRetry ? -1 : undefined}
         className={`w-fit max-w-full px-3.5 py-2.5 text-[15px] leading-relaxed text-ink ${
           isUser
             ? isFailed

@@ -27,17 +27,54 @@ const FINISH_SLOW_MS = 12000
 const FINISH_TIMEOUT_MS = 90000
 const FINISH_POLL_INTERVAL_MS = 5000
 const FINISH_POLL_MAX_MS = 180000
+const FINISH_POLL_REQUEST_MS = 10000
+const FINISH_STATUS_CHECK_MS = 15000
+
+type SessionStatusResult =
+  | { kind: 'finished' | 'active' }
+  | { kind: 'error'; error: unknown }
+  | { kind: 'aborted' }
 
 function isAlreadyFinishedError(error: unknown): boolean {
   if (!(error instanceof ApiError)) return false
-  if (error.status === 409) return true
   const text = `${error.code} ${error.detail}`.toLowerCase()
   return (
     error.code === 'already_finished' ||
     error.code === 'session_finished' ||
-    /already[\s_-]*finish/.test(text) ||
-    /(session|already)[\s_-]*finished/.test(text)
+    /already[\s_-]*(?:been[\s_-]*)?finish/.test(text) ||
+    /(session|already)[\s_-]*finished/.test(text) ||
+    (error.status === 409 && /finish/.test(text))
   )
+}
+
+async function requestSessionStatus(
+  sessionId: string,
+  parentSignal: AbortSignal,
+  timeoutMs: number,
+): Promise<SessionStatusResult> {
+  if (parentSignal.aborted) return { kind: 'aborted' }
+  const requestController = new AbortController()
+  let timedOut = false
+  const abortRequest = () => requestController.abort()
+  parentSignal.addEventListener('abort', abortRequest, { once: true })
+  const timeout = window.setTimeout(() => {
+    timedOut = true
+    requestController.abort()
+  }, Math.max(1, timeoutMs))
+
+  try {
+    const current = await getSession(sessionId, requestController.signal)
+    return { kind: current.status === 'finished' ? 'finished' : 'active' }
+  } catch (error) {
+    if (parentSignal.aborted) return { kind: 'aborted' }
+    if (timedOut) {
+      return { kind: 'error', error: new ApiError(0, 'network_error', 'Network error') }
+    }
+    return { kind: 'error', error }
+  } finally {
+    window.clearTimeout(timeout)
+    parentSignal.removeEventListener('abort', abortRequest)
+  }
 }
 
 function waitForPollDelay(ms: number, signal: AbortSignal): Promise<void> {
@@ -194,7 +231,6 @@ export default function Chat() {
     playSound('iSend')
     setSending(true)
     setActionErrorKey(null)
-    setFailedMessageFocusId(null)
     setConfirmingFinish(false)
 
     if (existingFailedId) {
@@ -202,6 +238,7 @@ export default function Chat() {
         prev.map((m) => (m.id === existingFailedId ? { ...m, status: 'sending' } : m)),
       )
     } else {
+      setFailedMessageFocusId(null)
       setMessages((prev) => [
         ...prev,
         { id: tempId, role: 'user', content, status: 'sending' },
@@ -269,15 +306,18 @@ export default function Chat() {
     pollAbortRef.current?.abort()
     pollAbortRef.current = pollController
     const startedAt = Date.now()
+    const deadline = startedAt + FINISH_POLL_MAX_MS
 
     async function checkFinished(): Promise<boolean> {
-      try {
-        const current = await getSession(sessionId!, pollController.signal)
-        return current.status === 'finished'
-      } catch {
-        // A transient poll error just means "not confirmed yet".
-        return false
-      }
+      const remaining = deadline - Date.now()
+      if (remaining <= 0) return false
+      const result = await requestSessionStatus(
+        sessionId!,
+        pollController.signal,
+        Math.min(FINISH_POLL_REQUEST_MS, remaining),
+      )
+      // A transient poll error just means "not confirmed yet".
+      return result.kind === 'finished'
     }
 
     let finished = false
@@ -287,9 +327,14 @@ export default function Chat() {
         !finished &&
         runId === finishRunIdRef.current &&
         !pollController.signal.aborted &&
-        Date.now() - startedAt < FINISH_POLL_MAX_MS
+        Date.now() < deadline
       ) {
-        await waitForPollDelay(FINISH_POLL_INTERVAL_MS, pollController.signal)
+        const remaining = deadline - Date.now()
+        if (remaining <= 0) break
+        await waitForPollDelay(
+          Math.min(FINISH_POLL_INTERVAL_MS, remaining),
+          pollController.signal,
+        )
         if (runId !== finishRunIdRef.current || pollController.signal.aborted) return
         finished = await checkFinished()
       }
@@ -322,26 +367,25 @@ export default function Chat() {
     if (checkStatusFirst) {
       const statusController = new AbortController()
       finishAbortRef.current = statusController
-      let statusFinished = false
-      let statusError: unknown = null
+      let statusResult: SessionStatusResult = { kind: 'aborted' }
       try {
-        const current = await getSession(sessionId, statusController.signal)
-        statusFinished = current.status === 'finished'
-      } catch (error) {
-        if (runId !== finishRunIdRef.current || statusController.signal.aborted) return
-        statusError = error
+        statusResult = await requestSessionStatus(
+          sessionId,
+          statusController.signal,
+          FINISH_STATUS_CHECK_MS,
+        )
       } finally {
         if (finishAbortRef.current === statusController) finishAbortRef.current = null
       }
-      if (runId !== finishRunIdRef.current) return
-      if (statusError) {
-        setActionErrorKey(getErrorTranslationKey(statusError))
+      if (runId !== finishRunIdRef.current || statusResult.kind === 'aborted') return
+      if (statusResult.kind === 'error') {
+        setActionErrorKey(getErrorTranslationKey(statusResult.error))
         setFinishing(false)
         setFinishTimedOut(true)
         window.requestAnimationFrame(() => confirmFinishRef.current?.focus())
         return
       }
-      if (statusFinished) {
+      if (statusResult.kind === 'finished') {
         navigate(`/result/${sessionId}`, { state: { fromFinish: true } })
         return
       }
@@ -588,7 +632,6 @@ export default function Chat() {
                 ref={finishPanelRef}
                 role="group"
                 tabIndex={-1}
-                aria-busy={finishing || undefined}
                 aria-labelledby="finish-confirm-title"
                 aria-describedby="finish-confirm-body"
                 onKeyDown={(event) => {

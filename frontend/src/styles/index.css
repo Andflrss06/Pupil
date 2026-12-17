@@ -27,6 +27,12 @@
     border-radius: 1px;
   }
 
+  /* Programmatic focus targets (headings, status, alerts) are not tab stops;
+     they should be announced without painting the keyboard focus ring. */
+  [tabindex='-1']:focus-visible {
+    outline: none;
+  }
+
   input::placeholder {
     color: var(--ink-muted);
     opacity: 1;
