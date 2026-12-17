@@ -217,6 +217,20 @@ export function deleteMaterial(materialId: string): Promise<{ deleted: boolean }
   })
 }
 
+export function transcribeAudio(audioBlob: Blob): Promise<{ text: string }> {
+  const form = new FormData()
+  const ext = audioBlob.type.includes('mp4')
+    ? 'm4a'
+    : audioBlob.type.includes('ogg')
+      ? 'ogg'
+      : 'webm'
+  form.append('file', audioBlob, `recording.${ext}`)
+  return request<{ text: string }>('/api/transcribe', {
+    method: 'POST',
+    body: form,
+  })
+}
+
 export function getSession(sessionId: string): Promise<SessionDetailResponse> {
   return request<SessionDetailResponse>(`/api/sessions/${encodeURIComponent(sessionId)}`)
 }
@@ -258,6 +272,8 @@ export function getErrorTranslationKey(error: unknown): string {
         return 'errors.unsupported_file_type'
       case 'extraction_failed':
         return 'errors.extraction_failed'
+      case 'transcription_unclear':
+        return 'errors.transcription_unclear'
       default:
         return 'errors.generic'
     }

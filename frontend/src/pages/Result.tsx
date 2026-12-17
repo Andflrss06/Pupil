@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   ApiError,
@@ -13,11 +13,16 @@ import LanguageSwitcher from '../components/LanguageSwitcher'
 import ScoreCard from '../components/ScoreCard'
 import ThemeToggle from '../components/ThemeToggle'
 import { buildProfileSentence } from '../lib/profile'
+import { useSound } from '../lib/sound'
 
 export default function Result() {
   const { sessionId } = useParams<{ sessionId: string }>()
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
+  const location = useLocation()
+  const { playSound } = useSound()
+  const playedReviewRef = useRef(false)
+  const fromFinish = Boolean((location.state as { fromFinish?: boolean } | null)?.fromFinish)
 
   const [session, setSession] = useState<SessionDetailResponse | null>(null)
   const [loading, setLoading] = useState(true)
@@ -70,6 +75,20 @@ export default function Result() {
   useEffect(() => {
     void loadResult()
   }, [loadResult])
+
+  // Play review.mp3 only when arriving straight from finishing a session, never from history.
+  useEffect(() => {
+    if (
+      fromFinish &&
+      !playedReviewRef.current &&
+      session?.status === 'finished' &&
+      session.evaluation
+    ) {
+      playedReviewRef.current = true
+      playSound('review')
+      navigate(location.pathname, { replace: true, state: null })
+    }
+  }, [fromFinish, location.pathname, navigate, playSound, session])
 
   const profileSentence = useMemo(() => {
     if (!session) return null

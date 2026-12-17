@@ -164,6 +164,43 @@
   .start-button:disabled {
     @apply cursor-not-allowed opacity-40;
   }
+
+  .start-button.is-loading:disabled {
+    @apply cursor-wait opacity-90;
+    animation: button-pulse 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes button-pulse {
+  0%, 100% {
+    opacity: 0.92;
+  }
+  50% {
+    opacity: 0.72;
+  }
+}
+
+.typing-dot {
+  animation: typing-bounce 1.2s ease-in-out infinite;
+}
+
+.typing-dot-2 {
+  animation-delay: 0.18s;
+}
+
+.typing-dot-3 {
+  animation-delay: 0.36s;
+}
+
+@keyframes typing-bounce {
+  0%, 60%, 100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
 }
 
 /* The spine draws down once, on arrival. Nothing else moves on load. */
@@ -188,6 +225,28 @@
 .score-bar-fill {
   transform-origin: left center;
   animation: score-bar-fill 480ms var(--ease-draw) 120ms both;
+}
+
+.mic-shake {
+  animation: mic-shake 360ms ease-in-out both;
+}
+
+@keyframes mic-shake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-4px);
+  }
+  40% {
+    transform: translateX(4px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
 }
 
 @keyframes score-reveal {
@@ -243,7 +302,10 @@
   .score-reveal,
   .score-bar-fill,
   .home-sheet,
-  .sheet-enter {
+  .sheet-enter,
+  .mic-shake,
+  .typing-dot,
+  .start-button.is-loading:disabled {
     animation: none;
   }
 

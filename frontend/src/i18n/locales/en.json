@@ -101,6 +101,17 @@
     "toDark": "Switch to dark mode",
     "toLight": "Switch to light mode"
   },
+  "sound": {
+    "mute": "Mute sound effects",
+    "unmute": "Unmute sound effects"
+  },
+  "voice": {
+    "start": "Speak your explanation",
+    "stop": "Stop recording",
+    "listening": "Listening...",
+    "transcribing": "Transcribing audio...",
+    "errorLabel": "Could not understand audio"
+  },
   "home": {
     "title": "Pupil",
     "body": "Explain a topic to a student who does not know it yet.",
@@ -191,6 +202,9 @@
     "file_too_large": "That file is larger than 15 MB.",
     "unsupported_file_type": "Unsupported file type. Try PDF, DOCX, PPTX, TXT, MD, image or audio.",
     "extraction_failed": "Could not read text from this file.",
+    "transcription_unclear": "Could not understand the audio. Please try speaking again.",
+    "mic_permission": "Microphone permission was denied. Allow mic access or type your answer.",
+    "mic_unsupported": "Voice recording is not supported in this browser.",
     "generic": "Something went wrong. Please try again."
   }
 }

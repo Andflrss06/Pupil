@@ -1,4 +1,11 @@
+import logging
+
 from app.traits import resolve_trait_option
+
+logger = logging.getLogger(__name__)
+
+MAX_EVAL_TRANSCRIPT_TURNS = 20
+MAX_EVAL_TRANSCRIPT_CHARS = 12000
 
 LANGUAGE_NAMES: dict[str, str] = {
     "en": "English",
@@ -282,11 +289,23 @@ SCORING & OUTPUT RULES:
             trait_lines.append(f"- {tid}: {opt.prompt_fragment}")
     traits_block = "\n".join(trait_lines) if trait_lines else "- (none)"
 
+    # Bound long transcripts so evaluation stays fast and avoids 504 timeouts.
+    bounded_transcript = transcript
+    omitted_turns = 0
+    if len(transcript) > MAX_EVAL_TRANSCRIPT_TURNS:
+        omitted_turns = len(transcript) - MAX_EVAL_TRANSCRIPT_TURNS
+        bounded_transcript = transcript[-MAX_EVAL_TRANSCRIPT_TURNS:]
+
     transcript_lines = [
         f"{'USER' if role == 'user' else 'STUDENT'}: {content}"
-        for role, content in transcript
+        for role, content in bounded_transcript
     ]
+    if omitted_turns > 0:
+        transcript_lines.insert(0, f"[... {omitted_turns} earlier turns omitted for brevity ...]")
+
     transcript_block = "\n".join(transcript_lines)
+    if len(transcript_block) > MAX_EVAL_TRANSCRIPT_CHARS:
+        transcript_block = "[... earlier transcript truncated ...]\n" + transcript_block[-MAX_EVAL_TRANSCRIPT_CHARS:]
 
     input_parts = [
         f"<topic_title>{topic_title}</topic_title>",
@@ -302,4 +321,13 @@ SCORING & OUTPUT RULES:
         )
     input_parts.append(f"<transcript>\n{transcript_block}\n</transcript>")
 
-    return system_instruction, "\n\n".join(input_parts)
+    evaluation_input = "\n\n".join(input_parts)
+    total_chars = len(system_instruction) + len(evaluation_input)
+    logger.debug(
+        "Evaluation prompt size: chars=%d approx_tokens=%d turns=%d",
+        total_chars,
+        total_chars // 4,
+        len(transcript),
+    )
+
+    return system_instruction, evaluation_input
