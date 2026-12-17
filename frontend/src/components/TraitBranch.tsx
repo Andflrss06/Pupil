@@ -44,11 +44,11 @@ export default function TraitBranch({
         <div className="group relative flex min-w-0 items-center gap-1.5">
           <h2
             id={headingId}
-            className="relative text-[9.5px] font-bold uppercase tracking-[0.17em] text-ink sm:text-[10px]"
+            className="relative text-[15px] font-semibold leading-snug text-ink"
           >
             <span
               aria-hidden="true"
-              className="absolute -left-[27px] top-[4px] h-2.5 w-2.5 rounded-full bg-spine ring-[3px] ring-paper"
+              className="absolute -left-[27px] top-[5px] h-2.5 w-2.5 rounded-full bg-spine ring-[3px] ring-paper"
             />
             {category.label}
           </h2>
@@ -56,9 +56,14 @@ export default function TraitBranch({
             type="button"
             aria-label={t('builder.hintLabel', { category: category.label })}
             aria-describedby={hintId}
-            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[color:var(--rule)] font-serif text-[11px] font-bold leading-none text-[color:var(--ink-muted)] transition-colors hover:border-ink hover:text-ink focus-visible:border-ink focus-visible:text-ink"
+            className="relative inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-serif text-[11px] font-bold leading-none text-[color:var(--ink-muted)] transition-colors after:absolute after:left-1/2 after:top-1/2 after:h-11 after:w-11 after:-translate-x-1/2 after:-translate-y-1/2 after:content-[''] hover:text-ink focus-visible:text-ink group-focus-within:text-ink"
           >
-            ?
+            <span
+              aria-hidden="true"
+              className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-[color:var(--rule)] transition-colors group-hover:border-ink group-focus-within:border-ink"
+            >
+              ?
+            </span>
           </button>
           <span
             id={hintId}

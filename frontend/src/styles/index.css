@@ -60,10 +60,6 @@
 }
 
 @layer components {
-  .stamp {
-    @apply text-[9.5px] font-bold uppercase tracking-[0.2em] text-[color:var(--ink-muted)];
-  }
-
   .topic-input {
     @apply relative block w-full resize-none overflow-hidden bg-transparent p-0 text-[20px] font-bold leading-[1.15] tracking-[-0.02em] text-ink outline-none sm:text-[24px];
     overflow-wrap: break-word;

@@ -207,7 +207,7 @@ export default function MaterialUploader({ items, onChange }: MaterialUploaderPr
   return (
     <details className="group mt-6 mb-4 border-t border-[color:var(--rule)] pt-3">
       <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
-        <h2 id="materials-heading" className="stamp">
+        <h2 id="materials-heading" className="text-[13.5px] font-semibold leading-snug text-ink">
           {t('materials.heading')}
         </h2>
         <span className="flex items-center gap-2">

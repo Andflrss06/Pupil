@@ -15,7 +15,7 @@ export default {
         alert: 'var(--alert)',
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
+        sans: ['Inter', '"Noto Sans Devanagari"', 'system-ui', 'sans-serif'],
         serif: ['"Tiro Devanagari Hindi"', 'Georgia', 'serif'],
         display: ['Solway', 'Georgia', 'serif'],
       },

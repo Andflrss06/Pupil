@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
@@ -41,8 +41,15 @@ export default function Chat() {
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const [finishing, setFinishing] = useState(false)
+  const [confirmingFinish, setConfirmingFinish] = useState(false)
   const [actionErrorKey, setActionErrorKey] = useState<string | null>(null)
+  const finishTriggerRef = useRef<HTMLButtonElement>(null)
+  const confirmFinishRef = useRef<HTMLButtonElement>(null)
   const { playSound } = useSound()
+
+  useEffect(() => {
+    if (confirmingFinish) confirmFinishRef.current?.focus()
+  }, [confirmingFinish])
 
   const handleVoiceTranscript = useCallback((transcript: string) => {
     setDraft((prev) => (prev.trim() ? `${prev.trimEnd()} ${transcript}` : transcript))
@@ -106,6 +113,7 @@ export default function Chat() {
     playSound('iSend')
     setSending(true)
     setActionErrorKey(null)
+    setConfirmingFinish(false)
 
     if (existingFailedId) {
       setMessages((prev) =>
@@ -164,6 +172,11 @@ export default function Chat() {
     void submitContent(message.content, message.id)
   }
 
+  function cancelFinishConfirm() {
+    setConfirmingFinish(false)
+    window.requestAnimationFrame(() => finishTriggerRef.current?.focus())
+  }
+
   async function handleFinish() {
     if (!sessionId || turnCount < 2 || sending || finishing) return
     setFinishing(true)
@@ -174,6 +187,8 @@ export default function Chat() {
     } catch (error) {
       setActionErrorKey(getErrorTranslationKey(error))
       setFinishing(false)
+      setConfirmingFinish(false)
+      window.requestAnimationFrame(() => finishTriggerRef.current?.focus())
     }
   }
 
@@ -181,9 +196,17 @@ export default function Chat() {
     return (
       <main className="paper-grain min-h-dvh bg-paper">
         <div className="mx-auto flex min-h-dvh w-full max-w-sheet flex-col px-5 sm:px-8">
-          <header className="flex items-center justify-between gap-4 pt-5">
-            <ThemeToggle />
-            <LanguageSwitcher />
+          <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pt-5">
+            <Link
+              to="/"
+              className="inline-flex min-h-[44px] items-center text-[13px] font-semibold text-[color:var(--ink-muted)] underline decoration-1 underline-offset-4 hover:text-ink"
+            >
+              {t('chat.backHome')}
+            </Link>
+            <div className="flex items-center gap-3">
+              <ThemeToggle />
+              <LanguageSwitcher />
+            </div>
           </header>
           <p className="mt-16 font-serif text-[15px] italic text-[color:var(--ink-muted)]">
             {t('chat.loading')}
@@ -197,9 +220,17 @@ export default function Chat() {
     return (
       <main className="paper-grain min-h-dvh bg-paper">
         <div className="mx-auto flex min-h-dvh w-full max-w-sheet flex-col px-5 sm:px-8">
-          <header className="flex items-center justify-between gap-4 pt-5">
-            <ThemeToggle />
-            <LanguageSwitcher />
+          <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pt-5">
+            <Link
+              to="/"
+              className="inline-flex min-h-[44px] items-center text-[13px] font-semibold text-[color:var(--ink-muted)] underline decoration-1 underline-offset-4 hover:text-ink"
+            >
+              {t('chat.backHome')}
+            </Link>
+            <div className="flex items-center gap-3">
+              <ThemeToggle />
+              <LanguageSwitcher />
+            </div>
           </header>
           <div className="mt-14">
             <h1 className="text-[28px] font-bold leading-tight text-ink">
@@ -209,8 +240,8 @@ export default function Chat() {
             <p className="mt-4 max-w-[24rem] text-[15px] leading-relaxed text-[color:var(--ink-muted)]">
               {notFound ? t('chat.notFoundBody') : t(loadErrorKey ?? 'errors.generic')}
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              {!notFound && (
+            {!notFound && (
+              <div className="mt-8">
                 <button
                   type="button"
                   onClick={() => void loadSession()}
@@ -218,11 +249,8 @@ export default function Chat() {
                 >
                   {t('chat.retry')}
                 </button>
-              )}
-              <Link to="/" className="start-button max-w-xs">
-                <span>{t('chat.backHome')}</span>
-              </Link>
-            </div>
+              </div>
+            )}
           </div>
         </div>
       </main>
@@ -233,9 +261,9 @@ export default function Chat() {
   const canFinish = turnCount >= 2 && !sending && !finishing
 
   return (
-    <main className="paper-grain min-h-dvh bg-paper">
-      <div className="mx-auto flex min-h-dvh w-full max-w-sheet flex-col px-5 sm:border-x sm:border-[color:var(--rule-soft)] sm:px-8">
-        <header className="border-b border-[color:var(--rule)] pb-4 pt-4">
+    <main className="paper-grain h-dvh overflow-hidden bg-paper">
+      <div className="mx-auto flex h-full min-h-0 w-full max-w-sheet flex-col px-5 sm:border-x sm:border-[color:var(--rule-soft)] sm:px-8">
+        <header className="shrink-0 border-b border-[color:var(--rule)] pb-4 pt-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Link
               to="/"
@@ -284,13 +312,8 @@ export default function Chat() {
           retryDisabled={sending || finishing}
         />
 
-        <div className="sticky bottom-0 mt-auto pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 -top-4 bottom-0 bg-gradient-to-t from-paper via-[color:var(--paper-fade)] to-[color:var(--paper-clear)]"
-          />
-
-          <div className="relative space-y-2.5">
+        <footer className="shrink-0 border-t border-[color:var(--rule)] bg-paper pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3">
+          <div className="space-y-2.5">
             {(actionErrorKey || voiceErrorKey) && (
               <p
                 role="alert"
@@ -317,6 +340,59 @@ export default function Chat() {
                     />
                   </svg>
                 </Link>
+              </div>
+            ) : confirmingFinish ? (
+              <div
+                role="group"
+                aria-labelledby="finish-confirm-title"
+                aria-describedby="finish-confirm-body"
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape' && !finishing) {
+                    event.preventDefault()
+                    cancelFinishConfirm()
+                  }
+                }}
+                className="border border-[color:var(--ink)] bg-[color:var(--paper-raised)] p-3"
+              >
+                <p
+                  id="finish-confirm-title"
+                  className="text-[14px] font-semibold leading-snug text-ink"
+                >
+                  {t('chat.finishConfirmTitle')}
+                </p>
+                <p
+                  id="finish-confirm-body"
+                  className="mt-1 text-[13px] leading-snug text-[color:var(--ink-muted)]"
+                >
+                  {t('chat.finishConfirmBody')}
+                </p>
+                <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <button
+                    ref={confirmFinishRef}
+                    type="button"
+                    onClick={() => void handleFinish()}
+                    disabled={finishing}
+                    aria-busy={finishing || undefined}
+                    className="inline-flex min-h-[44px] items-center justify-center gap-2 border border-ink bg-transparent px-4 text-[14px] font-semibold text-ink transition-colors hover:bg-[color:var(--rule-soft)] disabled:cursor-wait disabled:opacity-60"
+                  >
+                    <span>{finishing ? t('chat.finishing') : t('chat.finish')}</span>
+                    {finishing && (
+                      <span className="inline-flex items-center gap-1" aria-hidden="true">
+                        <span className="typing-dot h-1.5 w-1.5 rounded-full bg-ink" />
+                        <span className="typing-dot typing-dot-2 h-1.5 w-1.5 rounded-full bg-ink" />
+                        <span className="typing-dot typing-dot-3 h-1.5 w-1.5 rounded-full bg-ink" />
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={cancelFinishConfirm}
+                    disabled={finishing}
+                    className="inline-flex min-h-[44px] items-center px-1 text-[13.5px] font-semibold text-[color:var(--ink-muted)] underline decoration-1 underline-offset-4 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    {t('chat.keepExplaining')}
+                  </button>
+                </div>
               </div>
             ) : (
               <>
@@ -365,23 +441,24 @@ export default function Chat() {
                   }
                 />
 
-                <div className="flex flex-col gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => void handleFinish()}
-                    disabled={!canFinish}
-                    aria-busy={finishing || undefined}
-                    className={`start-button ${finishing ? 'is-loading' : ''}`}
-                  >
-                    <span>{finishing ? t('chat.finishing') : t('chat.finish')}</span>
-                    {finishing ? (
-                      <span className="inline-flex items-center gap-1" aria-hidden="true">
-                        <span className="typing-dot h-1.5 w-1.5 rounded-full bg-paper" />
-                        <span className="typing-dot typing-dot-2 h-1.5 w-1.5 rounded-full bg-paper" />
-                        <span className="typing-dot typing-dot-3 h-1.5 w-1.5 rounded-full bg-paper" />
-                      </span>
-                    ) : (
-                      <svg aria-hidden="true" width="22" height="12" viewBox="0 0 22 12" fill="none">
+                <div className="border-t border-[color:var(--rule)] pt-3">
+                  <div className="flex flex-col gap-1.5">
+                    <button
+                      ref={finishTriggerRef}
+                      type="button"
+                      onClick={() => setConfirmingFinish(true)}
+                      disabled={!canFinish}
+                      className="inline-flex min-h-[44px] w-full items-center justify-between gap-3 border border-ink bg-transparent px-4 text-left text-[14px] font-semibold leading-snug text-ink transition-colors hover:bg-[color:var(--rule-soft)] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <span>{t('chat.finish')}</span>
+                      <svg
+                        aria-hidden="true"
+                        width="18"
+                        height="10"
+                        viewBox="0 0 22 12"
+                        fill="none"
+                        className="shrink-0"
+                      >
                         <path
                           d="M1 6h18.5M15 1.5 20 6l-5 4.5"
                           stroke="currentColor"
@@ -390,22 +467,22 @@ export default function Chat() {
                           strokeLinejoin="round"
                         />
                       </svg>
-                    )}
-                  </button>
+                    </button>
 
-                  {turnCount < 2 && (
-                    <p
-                      aria-live="polite"
-                      className="text-center text-[11.5px] leading-tight text-[color:var(--ink-muted)]"
-                    >
-                      {t('chat.finishHint', { remaining: 2 - turnCount })}
-                    </p>
-                  )}
+                    {turnCount < 2 && (
+                      <p
+                        aria-live="polite"
+                        className="text-center text-[11.5px] leading-tight text-[color:var(--ink-muted)]"
+                      >
+                        {t('chat.finishHint', { remaining: 2 - turnCount })}
+                      </p>
+                    )}
+                  </div>
                 </div>
               </>
             )}
           </div>
-        </div>
+        </footer>
       </div>
     </main>
   )

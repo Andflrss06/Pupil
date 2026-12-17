@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { PointerEvent as ReactPointerEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
@@ -50,24 +49,6 @@ export default function NewSession() {
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const titleRef = useRef<HTMLTextAreaElement>(null)
-  const cardRef = useRef<HTMLDivElement>(null)
-
-  const handleCardPointerMove = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
-    const card = cardRef.current
-    if (!card) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const rect = card.getBoundingClientRect()
-    const x = (event.clientX - rect.left) / rect.width - 0.5
-    const y = (event.clientY - rect.top) / rect.height - 0.5
-    // Shadow falls away from the cursor, like a light hovering above the card.
-    const shiftX = -x * 18
-    const shiftY = -y * 18 + 8
-    card.style.boxShadow = `${shiftX.toFixed(1)}px ${shiftY.toFixed(1)}px 10px -2px var(--shadow-sheet-near), ${(shiftX * 1.6).toFixed(1)}px ${(shiftY * 1.6 + 14).toFixed(1)}px 36px -8px var(--shadow-sheet-far)`
-  }, [])
-
-  const resetCardShadow = useCallback(() => {
-    cardRef.current?.style.removeProperty('box-shadow')
-  }, [])
 
   const loadTraits = useCallback(async (lang: SessionLanguage) => {
     setTraitsLoading(true)
@@ -185,18 +166,13 @@ export default function NewSession() {
 
   return (
     <main className="paper-grain flex min-h-dvh items-center justify-center overflow-clip bg-paper p-4 sm:p-6">
-      <div
-        ref={cardRef}
-        onPointerMove={handleCardPointerMove}
-        onPointerLeave={resetCardShadow}
-        className="sheet-enter relative flex max-h-[calc(100dvh-2rem)] w-full max-w-sheet flex-col border border-[color:var(--rule)] bg-paper [box-shadow:var(--shadow-sheet)] transition-shadow duration-200 ease-out sm:max-h-[calc(100dvh-3rem)]"
-      >
+      <div className="sheet-enter relative flex max-h-[calc(100dvh-2rem)] w-full max-w-sheet flex-col border border-[color:var(--rule)] bg-paper [box-shadow:var(--shadow-sheet)] sm:max-h-[calc(100dvh-3rem)]">
         <span
           aria-hidden="true"
           className="pointer-events-none absolute left-1/2 -top-[9px] z-10 h-[18px] w-24 -translate-x-1/2 -rotate-[1.6deg] bg-[color:var(--tape)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
         />
 
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 sm:px-8">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pb-5 sm:px-8">
         <header className="pt-5">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
             <Link
@@ -212,7 +188,9 @@ export default function NewSession() {
           </div>
 
           <div className="mt-2">
-            <p className="stamp mb-1">{t('new.classHeading')}</p>
+            <p className="mb-1 text-[13px] font-semibold leading-snug text-[color:var(--ink-muted)]">
+              {t('new.classHeading')}
+            </p>
             <label htmlFor="topic" className="sr-only">
               {t('new.topicLabel')}
             </label>
@@ -243,30 +221,6 @@ export default function NewSession() {
               {t('new.topicHint')}
             </span>
             <div aria-hidden="true" className="title-rule" />
-            <p className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-full border border-[color:var(--rule)] bg-[color:var(--paper-raised)] px-3 py-1.5 font-serif text-[12.5px] italic leading-snug text-[color:var(--ink-muted)] shadow-[0_1px_2px_var(--shadow-slip)]">
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                className="h-4 w-4 shrink-0 text-ink"
-              >
-                <path
-                  d="M4.5 14v-2a7.5 7.5 0 0 1 15 0v2"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M4.5 13.5h1.6a1.4 1.4 0 0 1 1.4 1.4v3.2a1.4 1.4 0 0 1-1.4 1.4H4.5a1.5 1.5 0 0 1-1.5-1.5v-3a1.5 1.5 0 0 1 1.5-1.5ZM19.5 13.5h-1.6a1.4 1.4 0 0 0-1.4 1.4v3.2a1.4 1.4 0 0 0 1.4 1.4h1.6a1.5 1.5 0 0 0 1.5-1.5v-3a1.5 1.5 0 0 0-1.5-1.5Z"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              <span>{t('new.builderPrompt')}</span>
-            </p>
           </div>
         </header>
 
@@ -309,53 +263,45 @@ export default function NewSession() {
         </div>
 
         <MaterialUploader items={materials} onChange={setMaterials} />
-
-        <div className="sticky bottom-0 mt-auto -mx-5 px-5 pb-[calc(1rem_+_env(safe-area-inset-bottom))] pt-4 sm:-mx-8 sm:px-8">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 -top-1 bottom-0 bg-paper bg-gradient-to-t from-paper via-[color:var(--paper-fade)] to-[color:var(--paper-clear)]"
-          />
-          <div className="relative">
-            <ProfileSlip sentence={sentence} count={selected.length} />
-
-            <button
-              type="button"
-              onClick={start}
-              disabled={!ready || submitting}
-              className="start-button mt-3.5"
-            >
-              <span>{submitting ? t('new.preparing') : t('new.start')}</span>
-              <svg
-                aria-hidden="true"
-                width="22"
-                height="12"
-                viewBox="0 0 22 12"
-                fill="none"
-                className="shrink-0"
-              >
-                <path
-                  d="M1 6h18.5M15 1.5 20 6l-5 4.5"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </button>
-
-            <p
-              aria-live="polite"
-              className={`mt-2 min-h-[1.1rem] text-center text-[11.5px] leading-tight ${
-                submitError || (!ready && missingHint)
-                  ? 'text-[color:var(--alert)]'
-                  : 'text-[color:var(--ink-muted)]'
-              }`}
-            >
-              {submitError ?? (ready ? '' : missingHint ?? t('new.startHint'))}
-            </p>
-          </div>
         </div>
-        </div>
+
+        <footer className="shrink-0 border-t border-[color:var(--rule)] bg-paper px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3.5 sm:px-8">
+          <ProfileSlip sentence={sentence} count={selected.length} />
+
+          <button
+            type="button"
+            onClick={start}
+            disabled={!ready || submitting}
+            className="start-button mt-3.5"
+          >
+            <span>{submitting ? t('new.preparing') : t('new.start')}</span>
+            <svg
+              aria-hidden="true"
+              width="22"
+              height="12"
+              viewBox="0 0 22 12"
+              fill="none"
+              className="shrink-0"
+            >
+              <path
+                d="M1 6h18.5M15 1.5 20 6l-5 4.5"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+
+          <p
+            aria-live="polite"
+            className={`mt-2 min-h-[1.1rem] text-center text-[11.5px] leading-tight ${
+              submitError ? 'text-[color:var(--alert)]' : 'text-[color:var(--ink-muted)]'
+            }`}
+          >
+            {submitError ?? (ready ? '' : missingHint ?? t('new.startHint'))}
+          </p>
+        </footer>
       </div>
     </main>
   )
