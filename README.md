@@ -22,6 +22,8 @@ The AI is deliberately kept ignorant: its job is to expose gaps by genuinely fai
 
 ## How to run it
 
+You can visit **[pupil-hazel.vercel.app](https://pupil-hazel.vercel.app)** and then proceed with the other instructions below.
+
 ### Requirements
 
 - Docker Desktop with Docker Compose
