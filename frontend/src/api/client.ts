@@ -260,15 +260,157 @@ export function finishSession(
   })
 }
 
-/** Fetch the evaluation prose in the requested language (translated + cached server-side). */
-export function translateEvaluation(
+/** Split text into pieces under MyMemory's ~500-char per-request limit. */
+function chunkForMyMemory(text: string, limit = 450): string[] {
+  if (text.length <= limit) return [text]
+  const chunks: string[] = []
+  let rest = text
+  while (rest.length > limit) {
+    let cut = rest.lastIndexOf(' ', limit)
+    if (cut < limit * 0.5) cut = limit
+    chunks.push(rest.slice(0, cut).trim())
+    rest = rest.slice(cut).trim()
+  }
+  if (rest) chunks.push(rest)
+  return chunks
+}
+
+/** Fetch the evaluation prose in the requested language (browser providers, then backend). */
+export async function translateEvaluation(
   sessionId: string,
-  language: SessionLanguage,
+  lang: SessionLanguage,
+  sourceEvaluation?: {
+    sourceLang: SessionLanguage
+    strengths: string[]
+    gaps: string[]
+    summary: string
+    suggested_next: string | null
+  },
 ): Promise<EvaluationTranslation> {
-  return request<EvaluationTranslation>(
-    `/api/sessions/${encodeURIComponent(sessionId)}/evaluation/translate?lang=${encodeURIComponent(language)}`,
-    { method: 'POST' },
-  )
+  const cacheKey = `pupil.eval_tr.${sessionId}.${lang}`
+  try {
+    const cached = window.localStorage.getItem(cacheKey)
+    if (cached) {
+      const parsed = JSON.parse(cached) as EvaluationTranslation | null
+      if (parsed && typeof parsed.summary === 'string' && Array.isArray(parsed.strengths)) {
+        return parsed
+      }
+    }
+  } catch {
+    // Ignore localStorage or malformed cache errors.
+  }
+
+  const saveCache = (result: EvaluationTranslation): EvaluationTranslation => {
+    try {
+      window.localStorage.setItem(cacheKey, JSON.stringify(result))
+    } catch {
+      // Ignore localStorage errors.
+    }
+    return result
+  }
+
+  // 1) Browser-side Google Translate gtx (uses user's own IP, no API key).
+  if (sourceEvaluation && sourceEvaluation.sourceLang !== lang) {
+    const sep = '\n|||\n'
+    const texts: string[] = [
+      sourceEvaluation.summary,
+      ...sourceEvaluation.strengths,
+      ...sourceEvaluation.gaps,
+    ]
+    if (sourceEvaluation.suggested_next) {
+      texts.push(sourceEvaluation.suggested_next)
+    }
+
+    const buildFromParts = (parts: string[]): EvaluationTranslation => {
+      const pick = (idx: number, fallback: string) =>
+        parts[idx] && parts[idx].length > 0 ? parts[idx] : fallback
+      const sStart = 1
+      const gStart = sStart + sourceEvaluation.strengths.length
+      const nIdx = gStart + sourceEvaluation.gaps.length
+      return saveCache({
+        language: lang,
+        summary: pick(0, sourceEvaluation.summary),
+        strengths: sourceEvaluation.strengths.map((item, i) => pick(sStart + i, item)),
+        gaps: sourceEvaluation.gaps.map((gap, i) => pick(gStart + i, gap)),
+        suggested_next: sourceEvaluation.suggested_next
+          ? pick(nIdx, sourceEvaluation.suggested_next)
+          : null,
+      })
+    }
+
+    try {
+      const url =
+        `https://translate.googleapis.com/translate_a/single?client=gtx` +
+        `&sl=${encodeURIComponent(sourceEvaluation.sourceLang)}` +
+        `&tl=${encodeURIComponent(lang)}` +
+        `&dt=t&q=${encodeURIComponent(texts.join(sep))}`
+      const res = await fetch(url)
+      if (res.ok) {
+        const data = (await res.json()) as [[string, ...unknown[]][]]
+        const joined = Array.isArray(data?.[0])
+          ? data[0].map((seg) => (typeof seg?.[0] === 'string' ? seg[0] : '')).join('')
+          : ''
+        if (joined.trim()) {
+          const parts = joined.split('|||').map((p) => p.trim())
+          if (parts.length === texts.length) {
+            return buildFromParts(parts)
+          }
+        }
+      }
+    } catch {
+      // Fall through to MyMemory.
+    }
+
+    // 2) Browser-side MyMemory fallback (500-char limit per request).
+    try {
+      let anySuccess = false
+      const mmParts = await Promise.all(
+        texts.map(async (txt) => {
+          const chunks = chunkForMyMemory(txt)
+          const translatedChunks = await Promise.all(
+            chunks.map(async (chunk) => {
+              const mmUrl =
+                `https://api.mymemory.translated.net/get?q=${encodeURIComponent(chunk)}` +
+                `&langpair=${encodeURIComponent(sourceEvaluation.sourceLang)}|${encodeURIComponent(lang)}`
+              const r = await fetch(mmUrl)
+              if (!r.ok) return null
+              const json = (await r.json()) as {
+                responseData?: { translatedText?: string }
+                responseStatus?: number | string
+              }
+              const status = json?.responseStatus
+              if (status !== undefined && Number(status) !== 200) return null
+              const translated = json?.responseData?.translatedText?.trim()
+              if (!translated) return null
+              anySuccess = true
+              return translated
+            }),
+          )
+          if (translatedChunks.some((chunk) => chunk === null)) return txt
+          return translatedChunks.join(' ').trim() || txt
+        }),
+      )
+      if (anySuccess) {
+        return buildFromParts(mmParts)
+      }
+    } catch {
+      // Fall through to backend endpoint.
+    }
+  }
+
+  // 3) Backend fallback (deep-translator; no Gemini).
+  try {
+    const backendRes = await request<EvaluationTranslation>(
+      `/api/sessions/${encodeURIComponent(sessionId)}/evaluation/translate?lang=${encodeURIComponent(lang)}`,
+      { method: 'POST' },
+    )
+    return saveCache(backendRes)
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404 && error.detail === 'Not Found') {
+      throw new ApiError(404, 'ai_unavailable', 'Translation endpoint not available yet')
+    }
+    throw error
+  }
 }
 
 /** Map backend error codes and network failures to i18n keys under `errors.*`. */
